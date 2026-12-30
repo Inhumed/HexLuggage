@@ -10,6 +10,8 @@
     Confirms that this machine may be changed.
 #>
 [CmdletBinding()]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleTypes', '',
+    Justification = 'Add-Type below loads the Windows assemblies that hold these types.')]
 param(
     [Parameter(Mandatory = $true)][string]$WorkFolder,
     [Parameter(Mandatory = $true)][switch]$ThrowawayMachine
@@ -19,7 +21,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if (-not $ThrowawayMachine) { throw 'Run this only on a machine you can throw away.' }
 
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase, System.Drawing
 
 function Get-WindowFact {
     # Starts the program, reads the values in its window, saves a picture and closes it.
@@ -39,15 +41,15 @@ function Get-WindowFact {
         } until ($process.MainWindowHandle -ne [IntPtr]::Zero)
         Start-Sleep -Seconds 2
 
-        $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-        $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+        $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+        $frame = $window.Current.BoundingRectangle
+        $picture = New-Object System.Drawing.Bitmap ([int]$frame.Width), ([int]$frame.Height)
         $graphics = [System.Drawing.Graphics]::FromImage($picture)
-        $graphics.CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+        $graphics.CopyFromScreen([int]$frame.X, [int]$frame.Y, 0, 0, $picture.Size)
         $picture.Save($PicturePath)
         $graphics.Dispose()
         $picture.Dispose()
 
-        $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
         $everything = [System.Windows.Automation.Condition]::TrueCondition
         $facts = @{}
         foreach ($item in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $everything)) {
@@ -57,8 +59,7 @@ function Get-WindowFact {
         $null = $process.CloseMainWindow()
         if (-not $process.WaitForExit(10000)) { throw 'The app did not close.' }
         if ($process.ExitCode -ne 0) { throw "The app ended with exit code $($process.ExitCode)." }
-    }
-    finally {
+    } finally {
         if (-not $process.HasExited) { $process.Kill() }
     }
 }
@@ -87,18 +88,19 @@ try {
     $failed = 0
     foreach ($case in $cases) {
         $facts = Get-WindowFact -ProgramPath $case.Path -PicturePath (Join-Path $WorkFolder "$($case.Case).png")
-        $isRight = $facts['Signature'] -eq 'Not signed' -and $facts['Started from'] -like $case.From -and
-            $facts['Download mark'] -eq $case.Mark -and $facts['Administrator rights'] -in 'Yes', 'No' -and
-            $facts['Windows build'] -match '^\d+\.\d+$'
-        if (-not $isRight) { $failed++ }
-        [pscustomobject]@{
-            Case   = $case.Case
-            Passed = $isRight
-            Shown  = ($facts.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join '; '
-        }
+        $checks = @(
+            ($facts['Signature'] -eq 'Not signed')
+            ($facts['Started from'] -like $case.From)
+            ($facts['Download mark'] -eq $case.Mark)
+            ($facts['Administrator rights'] -in 'Yes', 'No')
+            ($facts['Windows build'] -match '^\d+\.\d+$')
+        )
+        $passed = $checks -notcontains $false
+        if (-not $passed) { $failed++ }
+        $shown = $facts.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name): $($_.Value)" }
+        [pscustomobject]@{ Case = $case.Case; Passed = $passed; Shown = $shown -join '; ' }
     }
     if ($failed) { throw "$failed of $($cases.Count) cases failed." }
-}
-finally {
+} finally {
     $share | Remove-SmbShare -Force
 }

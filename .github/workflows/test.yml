@@ -123,8 +123,11 @@ jobs:
         run: .\tests\Test-UnsignedApp.ps1 -WorkFolder "$env:RUNNER_TEMP\unsigned app" -ThrowawayMachine | Format-List
       - name: Keep the pictures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: unsigned-app-pictures
           path: ${{ runner.temp }}/unsigned app/*.png
           retention-days: 7
+      - name: Print one picture as text, to add it to the docs
+        run: |
+          'PICTURE:' + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\unsigned app\Download.png"))
