@@ -6,6 +6,8 @@ the wizard is built. It is not the wizard: it opens one window that says it runs
 It changes nothing, asks for no administrator rights and sends nothing. The window shows no user, computer or folder names.
 A message from Windows or an antivirus can show some, so check a picture before you share it.
 
+![The test window. It says "This unsigned app runs" and lists the signature, start location, download mark, administrator rights and Windows build](../assets/unsigned-app-test.png)
+
 🛑 If your company has rules about running downloaded programs, ask IT security first. An unknown program can also raise an
 alert with them. If it is blocked, that is the answer: write it down and stop. Don't turn off protection, remove the download
 mark or look for a folder where it does run.
