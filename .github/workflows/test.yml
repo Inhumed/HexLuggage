@@ -103,3 +103,28 @@ jobs:
         run: >
           .\tests\Test-RealInstallers.ps1 -InstallerFolder "$env:RUNNER_TEMP\installers"
           -WorkFolder "$env:RUNNER_TEMP\test output" -ThrowawayMachine
+
+  unsigned-app:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check that the program in the repository comes from its source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet build tests\unsigned-app -c Release -o "$env:RUNNER_TEMP\build"
+          if ($LASTEXITCODE) { throw 'The build failed' }
+          $built = (Get-FileHash "$env:RUNNER_TEMP\build\UnsignedAppTest.exe").Hash
+          $committed = (Get-FileHash tests\unsigned-app\UnsignedAppTest.exe).Hash
+          "Built:     $built"
+          "Committed: $committed"
+          if ($built -ne $committed) { throw 'The program in the repository is not what its source builds' }
+      - name: Start it from a local folder, as a download and from a share
+        run: .\tests\Test-UnsignedApp.ps1 -WorkFolder "$env:RUNNER_TEMP\unsigned app" -ThrowawayMachine | Format-List
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app-pictures
+          path: ${{ runner.temp }}/unsigned app/*.png
+          retention-days: 7
