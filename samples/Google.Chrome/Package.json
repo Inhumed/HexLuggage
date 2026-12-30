@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "packageId": "Google.Chrome",
+  "actions": ["Install", "Uninstall"],
+  "detection": { "file": "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" },
+  "steps": [
+    {
+      "kind": "Msi",
+      "when": "Main",
+      "actions": ["Install", "Uninstall"],
+      "file": "googlechromestandaloneenterprise64.msi",
+      "timeoutMinutes": 60,
+      "uninstall": { "namePattern": "^Google Chrome$" }
+    }
+  ],
+  "files": {}
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "packageId": "Sample.SignedInUser",
+  "actions": ["Install", "Uninstall"],
+  "detection": { "file": "%LOCALAPPDATA%\\PackagingSample\\signed-in-user.txt" },
+  "steps": [
+    {
+      "kind": "Script",
+      "when": "Main",
+      "actions": ["Install"],
+      "file": "Add-UserFile.ps1",
+      "timeoutMinutes": 2,
+      "runAs": "User"
+    },
+    {
+      "kind": "Script",
+      "when": "Main",
+      "actions": ["Uninstall"],
+      "file": "Remove-UserFile.ps1",
+      "timeoutMinutes": 2,
+      "runAs": "User"
+    }
+  ],
+  "files": {}
+}
