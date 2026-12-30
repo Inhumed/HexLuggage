@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "packageId": "NotepadPlusPlus.Editor",
+  "actions": ["Install", "Uninstall"],
+  "detection": { "registryKey": "HKLM\\SOFTWARE\\Notepad++" },
+  "steps": [
+    {
+      "kind": "Exe",
+      "when": "Main",
+      "actions": ["Install", "Uninstall"],
+      "file": "npp.8.7.1.Installer.x64.exe",
+      "timeoutMinutes": 15,
+      "arguments": { "Install": "/S" },
+      "uninstall": { "namePattern": "^Notepad\\+\\+ " }
+    },
+    {
+      "kind": "Firewall",
+      "when": "After",
+      "actions": ["Install", "Uninstall"],
+      "timeoutMinutes": 2,
+      "rules": [
+        {
+          "name": "Notepad++ sample rule",
+          "direction": "Outbound",
+          "action": "Block",
+          "program": "%ProgramFiles%\\Notepad++\\updater\\GUP.exe"
+        }
+      ]
+    },
+    {
+      "kind": "Shortcut",
+      "when": "After",
+      "actions": ["Install", "Uninstall"],
+      "timeoutMinutes": 2,
+      "name": "Notepad++ sample",
+      "target": "%ProgramFiles%\\Notepad++\\notepad++.exe"
+    }
+  ],
+  "files": {}
+}

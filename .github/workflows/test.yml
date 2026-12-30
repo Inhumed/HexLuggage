@@ -1,0 +1,105 @@
+name: Test
+
+# Runs for every pushed branch, so a result exists before a pull request is opened.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Windows PowerShell 5.1, the version that packages run on.
+    shell: powershell
+
+jobs:
+  lint:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the scripts with PSScriptAnalyzer
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force | Out-Null
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Force -Scope CurrentUser
+          Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
+          # Some rules look up commands in every module on the machine, and this one holds hundreds.
+          $env:PSModulePath = Join-Path $PSHOME 'Modules'
+          $findings = foreach ($folder in 'src', 'tools', 'tests') {
+              Invoke-ScriptAnalyzer -Path $folder -Recurse -Settings .\PSScriptAnalyzerSettings.psd1
+          }
+          # The rule only knows commands that ship with Windows, so it reports Pester's own commands in the tests.
+          $findings = @($findings | Where-Object {
+              -not ($_.RuleName -eq 'PSUseCompatibleCommands' -and $_.ScriptName -like '*.Tests.ps1')
+          })
+          $findings | Format-Table RuleName, ScriptName, Line, Message -Wrap | Out-String -Width 160
+          if ($findings.Count) { exit 1 }
+
+  unit:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run the Pester tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force | Out-Null
+          Install-Module Pester -RequiredVersion 5.7.1 -Force -SkipPublisherCheck -Scope CurrentUser
+          Import-Module Pester -RequiredVersion 5.7.1
+          Invoke-Pester -Path tests -CI -Output Detailed
+
+  chrome:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - name: Make the package
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $name = 'googlechromestandaloneenterprise64.msi'
+          $installer = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest -Uri "https://dl.google.com/chrome/install/$name" -OutFile $installer -UseBasicParsing
+          # The space in the folder name is on purpose: paths must be quoted everywhere.
+          .\tools\New-TestPackage.ps1 -InstallerPath $installer -OutputFolder "$env:RUNNER_TEMP\test output" | Format-List
+      - name: Install and remove real Chrome
+        run: .\tests\Test-ChromePackage.ps1 -PackageFolder "$env:RUNNER_TEMP\test output\Google.Chrome" -ThrowawayMachine
+      - name: Show the logs
+        if: always()
+        run: |
+          Get-ChildItem "$env:SystemDrive\Install\Logs\Google.Chrome" | Format-Table Name, Length
+          Get-ChildItem "$env:SystemDrive\Install\Logs\Google.Chrome" -Exclude '*-msi.log' | Get-Content
+
+  installers:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the sample installers and download Notepad++
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $output = "$env:RUNNER_TEMP\installers"
+          $null = New-Item -Path $output -ItemType Directory
+          Set-Location tests\installers
+          $inno = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $inno /Q "/O$output" /DNumber=1 sample.iss; if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+          & $inno /Q "/O$output" /DNumber=2 sample.iss; if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+          & $inno /Q "/O$output" /DHang sample.iss; if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+          & "$env:WIX\bin\candle.exe" -nologo -arch x64 -out "$env:RUNNER_TEMP\sample.wixobj" sample.wxs
+          if ($LASTEXITCODE) { throw 'WiX candle failed' }
+          & "$env:WIX\bin\light.exe" -nologo -sval -out "$output\sample.msi" "$env:RUNNER_TEMP\sample.wixobj"
+          if ($LASTEXITCODE) { throw 'WiX light failed' }
+          $site = 'https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download'
+          $npp = "$output\npp.exe"
+          Invoke-WebRequest -Uri "$site/v8.7.1/npp.8.7.1.Installer.x64.exe" -OutFile $npp -UseBasicParsing
+          $expected = 'AA130D151859ECCC8B4CC535AE756682069D626087E8C56A35B630DF4B5F0024'
+          if ((Get-FileHash $npp).Hash -ne $expected) { throw 'The Notepad++ download is not the expected file' }
+          Get-ChildItem $output | Format-Table Name, Length
+      - name: Install and remove them as SYSTEM
+        run: >
+          .\tests\Test-RealInstallers.ps1 -InstallerFolder "$env:RUNNER_TEMP\installers"
+          -WorkFolder "$env:RUNNER_TEMP\test output" -ThrowawayMachine
