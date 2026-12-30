@@ -26,3 +26,6 @@
 *.docx binary
 *.xlsx binary
 *.pdf  binary
+
+# Built into the unsigned test app, so its line endings must be the same on every machine.
+*.manifest text eol=lf

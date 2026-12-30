@@ -12,6 +12,7 @@ package carries the same PowerShell wrapper, its installer and one settings file
 | Unit tests, and real MSI, Inno Setup and NSIS installers as SYSTEM on a GitHub Windows machine | ✅ Run on every push |
 | [By hand on a Windows virtual machine](docs/vm-test.md) | ⚠ Not done yet |
 | [Through BMC and Intune](docs/step-1-test.md) | ⚠ Not done yet |
+| [Whether an unsigned app runs on a work PC](docs/unsigned-app-test.md), before the wizard is built | ⚠ Not done yet |
 
 ## Requirements
 - 64-bit Windows with Windows PowerShell 5.1
@@ -41,7 +42,7 @@ machine you can throw away.
 | `src/Package` | The wrapper and its modules. A package only ships the modules it uses |
 | `samples` | Settings and docs for test packages. No installers |
 | `tools` | `New-TestPackage.ps1`, until a C# command line replaces it in step 3, and `Invoke-PackageAsSystem.ps1` |
-| `tests` | Pester tests, and tests that install real software on a throwaway machine |
+| `tests` | Pester tests, tests that install real software on a throwaway machine, and a small unsigned test app |
 | `docs` | [Design](docs/design.md), [package settings](docs/package-settings.md), [decisions](docs/decisions) and [open items](docs/open-items.md) |
 
 ## Output and logs
