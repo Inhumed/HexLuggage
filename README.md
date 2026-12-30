@@ -12,7 +12,7 @@ package carries the same PowerShell wrapper, its installer and one settings file
 | Unit tests, and real MSI, Inno Setup and NSIS installers as SYSTEM on a GitHub Windows machine | ✅ Run on every push |
 | [By hand on a Windows virtual machine](docs/vm-test.md) | ⚠ Not done yet |
 | [Through BMC and Intune](docs/step-1-test.md) | ⚠ Not done yet |
-| [Whether an unsigned app runs on a work PC](docs/unsigned-app-test.md), before the wizard is built | ⚠ Not done yet |
+| [Whether an unsigned app runs on a work PC](docs/unsigned-app-test.md), before the wizard is built | ✅ Ran on one work PC on 2026-12-30, as a .NET Framework 4.8 app. Other PCs and .NET versions are not tested |
 
 ## Requirements
 - 64-bit Windows with Windows PowerShell 5.1
