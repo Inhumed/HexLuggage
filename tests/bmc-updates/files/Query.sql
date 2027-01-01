@@ -1,0 +1,9 @@
+SELECT DISTINCT Devices.DeviceName
+FROM Devices
+INNER JOIN CustInv_ObjType_REPORT Pc ON Devices.DeviceID = Pc.DeviceID
+INNER JOIN CustInv_ObjType_LIST Live ON Live.ATTR_LISTNAME = Pc.ATTR_REPORTNAME
+WHERE Pc.ATTR_REPORTNAME = N'Test.Sample'
+  AND Pc.ATTR_REPORTPRESENT = N'Yes'
+  AND Pc.ATTR_REPORTKEY < Live.ATTR_LISTKEY
+  AND Live.ATTR_LISTSTATUS IN (N'Validated', N'Deployed')
+ORDER BY Devices.DeviceName ASC
