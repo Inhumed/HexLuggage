@@ -1,11 +1,15 @@
 # HexLuggage
 
+> [!WARNING]
+> **This project is a work in progress. Don't treat it as finished.** Parts are missing, and anything can change or break without
+> notice. Use it on test machines only, never for real deployments.
+
 ![HexLuggage banner: a wooden chest walking on brass legs, with parcels rising out of it, inside a brass hexagon](assets/hexluggage-social-preview.png)
 
 Turns installers into standard, silent packages that BMC Client Management and Microsoft Intune can both deploy. Every
 package carries the same PowerShell wrapper, its installer and one settings file.
 
-⚠ **In development: test machines only.** This is build step 2 of 7, the full package wrapper. There is no wizard yet.
+This is build step 2 of 7, the full package wrapper. There is no wizard yet.
 
 | Tested | State |
 |---|---|
