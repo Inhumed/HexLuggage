@@ -1,0 +1,2 @@
+# BMC and cmd.exe read these files, so they keep their Windows line endings in every kind of download.
+files/** -text
