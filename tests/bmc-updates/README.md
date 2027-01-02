@@ -17,6 +17,9 @@ The only thing they do on a PC is add a line to a text file. You need two device
 folders for BMC, and one **test PC**. Tests 1 and 2 belong together, and so do 3 and 4. If time is short, do 1 and 2 first. If
 something doesn't match, note what you see and stop that pair.
 
+Two more tests follow in [Publishing.md](Publishing.md): whether BMC can also publish by itself once a version is approved. They need what
+tests 1 and 3 set up, so do them before you clean up.
+
 🛑 **This repository is public.** Keep your results somewhere private. Don't put them, or any company, user, server or device name, in
 a file, issue or pull request here.
 
@@ -231,7 +234,7 @@ Copy-Item -LiteralPath "List-1.11.txt" -Destination "List.txt"
 
 ## Clean up
 🛑 This deletes things in BMC and can't be undone. Delete only what this page names. Other rules on your server may start with
-`[Test]` too.
+`[Test]` too. If you did the tests in [Publishing.md](Publishing.md), start with the clean-up there.
 
 1. Remove `[Test] Install Test.Sample` from the group `[Test] Older than list`, and then delete the group and its query.
 2. Delete the throwaway queries.
