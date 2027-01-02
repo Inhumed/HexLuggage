@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>packager</AssemblyName>
+    <RootNamespace>Packaging.Cli</RootNamespace>
+    <ApplicationIcon>..\..\assets\hexluggage-app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+    <None Include="..\Updaters\**\*" LinkBase="Updaters" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Bmc\**\*" LinkBase="Bmc" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Beside the tool, but not approved. An administrator does that on each PC. -->
+    <None Include="..\Plugins\**\*" LinkBase="Plugins" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="..\Wrapper.targets" />
+  <Import Project="..\Plugins.targets" />
+</Project>

@@ -1,11 +1,9 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Knows how to call Windows Installer and EXE installers, and how to find and silently remove an installed app.
+    Knows how to call Windows Installer and EXE installers, and how to silently remove an installed app.
 #>
 Set-StrictMode -Version Latest
-
-Import-Module -Name (Join-Path -Path $PSScriptRoot -ChildPath 'Packaging.Detection.psm1')
 
 # These would show a window, change the action, load other files or force a restart.
 $script:RefusedProperties = 'REBOOT', 'REBOOTPROMPT', 'REMOVE', 'REINSTALL', 'REINSTALLMODE', 'ACTION', 'ADVERTISE',
@@ -163,92 +161,6 @@ function Get-ArgumentProblem {
     }
 }
 
-function Find-InstalledApp {
-    <#
-    .SYNOPSIS
-        Returns the apps in Windows' list of installed apps whose name matches a pattern.
-
-    .DESCRIPTION
-        Leaves out what Windows hides from that list: parts of a bigger installer and updates.
-
-    .PARAMETER NamePattern
-        Regular expression for the name. Upper and lower case count as the same.
-
-    .PARAMETER Publisher
-        Only apps from exactly this publisher.
-
-    .PARAMETER HighestVersion
-        Only apps up to and including this version.
-
-    .PARAMETER BelowVersion
-        Only apps older than this version.
-
-    .PARAMETER UserSid
-        Also search the list of this signed-in user.
-
-    .EXAMPLE
-        Find-InstalledApp -NamePattern '^Sample App \d+$'
-    #>
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$NamePattern,
-        [AllowNull()][AllowEmptyString()][string]$Publisher,
-        [AllowNull()][AllowEmptyString()][string]$HighestVersion,
-        [AllowNull()][AllowEmptyString()][string]$BelowVersion,
-        [AllowNull()][AllowEmptyString()][string]$UserSid
-    )
-
-    foreach ($app in @(Get-InstalledApp -UserSid $UserSid)) {
-        if ($app.Name -notmatch $NamePattern) { continue }
-        if ($Publisher -and $app.Publisher -ne $Publisher) { continue }
-        if ($HighestVersion -or $BelowVersion) {
-            $version = ConvertTo-FullVersion -Text $app.Version
-            # An app without a readable version is never assumed to be old.
-            if ($null -eq $version) { continue }
-            if ($HighestVersion -and $version -gt (ConvertTo-FullVersion -Text $HighestVersion)) { continue }
-            if ($BelowVersion -and $version -ge (ConvertTo-FullVersion -Text $BelowVersion)) { continue }
-        }
-        $app
-    }
-}
-
-function Get-InstalledApp {
-    <#
-    .SYNOPSIS
-        Returns every app in Windows' list of installed apps, 64-bit and 32-bit.
-
-    .PARAMETER UserSid
-        Also read the list of this signed-in user.
-
-    .EXAMPLE
-        Get-InstalledApp
-    #>
-    [CmdletBinding()]
-    param([AllowNull()][AllowEmptyString()][string]$UserSid)
-
-    $list = 'Microsoft\Windows\CurrentVersion\Uninstall'
-    $folders = "HKEY_LOCAL_MACHINE\SOFTWARE\$list", "HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\$list"
-    if ($UserSid) { $folders += "HKEY_USERS\$UserSid\Software\$list" }
-    foreach ($folder in $folders) {
-        $path = "Registry::$folder"
-        if (-not (Test-Path -LiteralPath $path)) { continue }
-        foreach ($key in Get-ChildItem -LiteralPath $path) {
-            $name = [string]$key.GetValue('DisplayName')
-            if (-not $name -or $key.GetValue('SystemComponent') -eq 1 -or $key.GetValue('ParentKeyName')) { continue }
-            [PSCustomObject]@{
-                Name = $name
-                Version = [string]$key.GetValue('DisplayVersion')
-                Publisher = [string]$key.GetValue('Publisher')
-                KeyName = $key.PSChildName
-                IsMsi = $key.GetValue('WindowsInstaller') -eq 1 -and $key.PSChildName -match '^\{[0-9A-Fa-f-]{36}\}$'
-                IsBundle = $null -ne $key.GetValue('BundleVersion')
-                UninstallString = [string]$key.GetValue('UninstallString')
-                QuietUninstallString = [string]$key.GetValue('QuietUninstallString')
-            }
-        }
-    }
-}
-
 function Split-CommandLine {
     <#
     .SYNOPSIS
@@ -377,4 +289,4 @@ function Get-UninstallCommand {
 }
 
 Export-ModuleMember -Function Get-MsiCommand, Get-InstallerResult, ConvertTo-MsiProperty, Get-ArgumentProblem,
-Find-InstalledApp, Get-UninstallCommand
+Get-UninstallCommand

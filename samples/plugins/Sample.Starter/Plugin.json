@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "Sample.Starter",
+  "name": "Starter",
+  "version": "1.0.0",
+  "maker": "Sample",
+  "description": "A sample to start a new plugin from. Counts your packages by status and writes the counts to a file.",
+  "run": "Get-SampleResult.ps1",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [],
+  "actions": [
+    {
+      "id": "count",
+      "title": "Count the packages...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    }
+  ],
+  "settings": [
+    {
+      "key": "folder",
+      "title": "Folder for the file",
+      "hint": "Leave it empty for your Documents folder.",
+      "kind": "folder"
+    }
+  ]
+}

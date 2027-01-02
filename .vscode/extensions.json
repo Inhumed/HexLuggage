@@ -1,0 +1,5 @@
+{
+  "recommendations": ["ms-dotnettools.csharp", "ms-vscode.powershell"],
+  // C# Dev Kit doesn't support .NET Framework projects.
+  "unwantedRecommendations": ["ms-dotnettools.csdevkit"]
+}

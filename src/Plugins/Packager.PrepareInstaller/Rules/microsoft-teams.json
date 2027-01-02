@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "name": "Microsoft Teams",
+  "intakeName": "Microsoft.Teams",
+  "note": "For teamsbootstrapper.exe and the 64-bit app package, both from Microsoft's page about installing Teams for many PCs. The PCs need no internet for it. Each user gets a new version at the next sign-in.",
+  "files": [ "teamsbootstrapper.exe" ],
+  "signers": [ "Microsoft Corporation" ],
+  "steps": [
+    { "do": "copy" },
+    {
+      "do": "addFile",
+      "key": "package",
+      "title": "Teams itself, 64-bit (MSTeams-x64.msix)",
+      "hint": "About 300 MB. Without it, each PC would download it from the internet.",
+      "required": true,
+      "files": [ "MSTeams-x64*.msix" ],
+      "signers": [ "Microsoft Corporation" ],
+      "replaces": [ "MSTeams-x64*.msix" ],
+      "saveAs": "MSTeams-x64.msix"
+    },
+    {
+      "do": "check",
+      "program": "teamsbootstrapper.exe",
+      "product": "Microsoft Teams*",
+      "maker": "Microsoft*",
+      "storePackage": "MSTeams-x64.msix",
+      "storeApp": "MSTeams"
+    }
+  ],
+  "package": {
+    "name": "Microsoft Teams",
+    "installArguments": "-p -o \"{files}\\MSTeams-x64.msix\"",
+    "uninstallArguments": "-x",
+    "alsoRemove": [ "Microsoft Teams Meeting Add-in for Microsoft Office" ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.StatusReport",
+  "name": "Status report",
+  "version": "1.1.1",
+  "maker": "Packager",
+  "description": "Writes a list of your packages, with their status and what needs attention, to a file on your PC.",
+  "run": "Write-StatusReport.ps1",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [],
+  "actions": [
+    {
+      "id": "all",
+      "title": "Make a status report...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "selected",
+      "title": "Report on the selected packages...",
+      "menus": [ "package" ],
+      "packages": "several"
+    }
+  ],
+  "settings": [
+    {
+      "key": "title",
+      "title": "Title of the report",
+      "hint": "It is also the start of the file's name.",
+      "value": "Package status",
+      "required": true,
+      "scope": "everyone"
+    },
+    {
+      "key": "folder",
+      "title": "Folder for reports",
+      "hint": "Leave it empty for your Documents folder.",
+      "kind": "folder"
+    }
+  ]
+}

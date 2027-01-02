@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "name": "Microsoft 365 Apps",
+  "intakeName": "Microsoft.365Apps",
+  "note": "For the Office Deployment Tool from Microsoft's Download Center. Its own program downloads the apps, a few GB.",
+  "files": [ "officedeploymenttool*.exe" ],
+  "signers": [ "Microsoft Corporation" ],
+  "steps": [
+    { "do": "unpack" },
+    {
+      "do": "addFile",
+      "key": "configuration",
+      "title": "Your own configuration (.xml)",
+      "hint": "Optional. Microsoft makes one at config.office.com, for the apps, languages and update channel you choose. Without it: 64-bit, US English, Monthly Enterprise Channel.",
+      "files": [ "*.xml" ],
+      "saveAs": "Install.xml"
+    },
+    {
+      "do": "writeFile", "file": "Install.xml",
+      "lines": [
+        "<Configuration>",
+        "  <Add OfficeClientEdition=\"64\" Channel=\"MonthlyEnterprise\">",
+        "    <Product ID=\"O365ProPlusRetail\">",
+        "      <Language ID=\"en-us\" />",
+        "    </Product>",
+        "  </Add>",
+        "  <Display Level=\"None\" />",
+        "</Configuration>"
+      ]
+    },
+    { "do": "setXml", "when": "configuration", "file": "Install.xml", "section": "Add", "name": "SourcePath", "value": "" },
+    { "do": "setXml", "when": "configuration", "file": "Install.xml", "section": "Display", "name": "Level", "value": "None" },
+    { "do": "download", "program": "setup.exe", "arguments": "/download Install.xml", "minutes": 180 },
+    {
+      "do": "check",
+      "files": [ "Install.xml", "Office\\Data\\*.cab" ],
+      "program": "setup.exe",
+      "product": "*Office*",
+      "maker": "Microsoft*",
+      "versionFolder": "Office\\Data"
+    }
+  ],
+  "package": {
+    "name": "Microsoft 365 Apps",
+    "installArguments": "/configure \"{files}\\Install.xml\"",
+    "uninstallArguments": "DisplayLevel=False"
+  }
+}

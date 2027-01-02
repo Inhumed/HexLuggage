@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // --home keeps test settings and logs away from your own. Git ignores the output folder.
+      "name": "Debug the wizard",
+      "type": "clr",
+      "request": "launch",
+      "preLaunchTask": "Build",
+      "program": "${workspaceFolder}/src/Packaging.Wizard/bin/Debug/net48/PackagerWizard.exe",
+      "args": ["--home", "${workspaceFolder}/output/debug-home"],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole"
+    }
+  ]
+}

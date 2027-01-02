@@ -52,6 +52,8 @@ $RECYCLE.BIN/
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json
 .vs/
 *.swp
 ~$*
@@ -64,3 +66,6 @@ __pycache__/
 # Installers and Intune upload files
 *.msi
 *.intunewin
+
+# A decision record may name what it is about, such as secrets. The word rules above would hide it.
+!docs/decisions/*.md

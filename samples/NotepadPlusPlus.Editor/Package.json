@@ -8,7 +8,7 @@
       "kind": "Exe",
       "when": "Main",
       "actions": ["Install", "Uninstall"],
-      "file": "npp.8.7.1.Installer.x64.exe",
+      "file": "npp.8.9.9.1.Installer.x64.exe",
       "timeoutMinutes": 15,
       "arguments": { "Install": "/S" },
       "uninstall": { "namePattern": "^Notepad\\+\\+ " }

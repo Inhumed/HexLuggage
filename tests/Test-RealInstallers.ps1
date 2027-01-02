@@ -314,7 +314,7 @@ $isLeft = Test-Path -LiteralPath "$target NPP\notepad++.exe"
 Assert-That -Name 'Notepad++ is gone' -Actual $isLeft -Expected $false
 
 Write-Output '== The Notepad++ sample from the repository'
-$sampleInstaller = Join-Path $WorkFolder 'npp.8.7.1.Installer.x64.exe'
+$sampleInstaller = Join-Path $WorkFolder 'npp.8.9.9.1.Installer.x64.exe'
 Copy-Item -LiteralPath (Join-Path $InstallerFolder 'npp.exe') -Destination $sampleInstaller
 $sampleArguments = @{
     SampleFolder = Join-Path $PSScriptRoot '..\samples\NotepadPlusPlus.Editor'

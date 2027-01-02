@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>CheckVersions</AssemblyName>
+    <RootNamespace>Packaging.VersionCheck</RootNamespace>
+    <Description>The plugin that asks winget for newer versions. Its Plugin.json is in src/Plugins.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+  </ItemGroup>
+  <!--
+    Microsoft's PowerShell module for winget, which this plugin brings along. The build gets exactly this version from
+    Microsoft's gallery, and stops when the content is another one. Plugins.targets copies it.
+  -->
+  <PropertyGroup>
+    <WingetVersion>1.30.320</WingetVersion>
+    <WingetHash>dd22bb5834d4bac15dad00c678b005126b3a1a50e2b3c5662c9addc117ffa6774d3ce9f6ff312031c64a65dc5f9a85d047ea6f3f6bd0f88ff42874d940dcc36b</WingetHash>
+    <WingetFolder>$(MSBuildProjectDirectory)\obj\winget\</WingetFolder>
+    <WingetStamp>$(WingetFolder)$(WingetVersion).txt</WingetStamp>
+  </PropertyGroup>
+  <Target Name="GetWingetModule" BeforeTargets="Build" Condition="!Exists('$(WingetStamp)')">
+    <RemoveDir Directories="$(WingetFolder)" />
+    <DownloadFile SourceUrl="https://cdn.powershellgallery.com/packages/microsoft.winget.client.$(WingetVersion).nupkg"
+                  DestinationFolder="$(WingetFolder)" DestinationFileName="module.zip" Retries="2" />
+    <VerifyFileHash File="$(WingetFolder)module.zip" Algorithm="SHA512" HashEncoding="hex" Hash="$(WingetHash)" />
+    <Unzip SourceFiles="$(WingetFolder)module.zip" DestinationFolder="$(WingetFolder)files" />
+    <Touch Files="$(WingetStamp)" AlwaysCreate="true" />
+  </Target>
+</Project>

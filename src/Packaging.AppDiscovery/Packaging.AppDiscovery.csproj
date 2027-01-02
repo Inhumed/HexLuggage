@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DiscoverApps</AssemblyName>
+    <RootNamespace>Packaging.AppDiscovery</RootNamespace>
+    <Description>The plugin that lists installed apps without a package. Its Plugin.json is in src/Plugins.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+  </ItemGroup>
+</Project>

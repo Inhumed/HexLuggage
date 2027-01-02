@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>WatchInstall</AssemblyName>
+    <RootNamespace>Packaging.InstallChanges</RootNamespace>
+    <!-- As a 32-bit program, it would see other folders and keys than the installer. -->
+    <Prefer32Bit>false</Prefer32Bit>
+    <Description>The plugin that lists what an installer changes, in Windows Sandbox. Its Plugin.json is in src/Plugins.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+  </ItemGroup>
+</Project>

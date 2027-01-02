@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "Sample.Numbers",
+  "name": "Made-up numbers",
+  "version": "1.0.1",
+  "maker": "Sample",
+  "description": "Supplies made-up numbers about Intune and security holes, to try the page Metrics. Nothing in them is true.",
+  "run": "Get-SampleNumber.ps1",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [],
+  "supplies": [ "deployment", "vulnerability" ],
+  "actions": [
+    {
+      "id": "intune",
+      "title": "Made-up numbers for Intune",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "holes",
+      "title": "Made-up security holes",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    }
+  ]
+}

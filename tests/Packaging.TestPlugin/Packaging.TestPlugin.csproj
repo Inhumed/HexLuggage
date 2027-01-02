@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Packaging.TestPlugin</RootNamespace>
+    <Description>A plugin that behaves well or badly, as the test asks. Only for the tests.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

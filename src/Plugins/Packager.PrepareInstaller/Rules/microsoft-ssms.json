@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "SQL Server Management Studio",
+  "intakeName": "Microsoft.SSMS",
+  "note": "For the small program from Microsoft's page for SQL Server Management Studio 22 or newer. It downloads the files for an offline install in US English, a bit over 3 GB.",
+  "files": [ "vs_SSMS*.exe" ],
+  "signers": [ "Microsoft Corporation" ],
+  "steps": [
+    { "do": "download", "arguments": "--layout {folder} --lang en-US --quiet --wait", "minutes": 180 },
+    {
+      "do": "check",
+      "files": [ "Layout.json", "ChannelManifest.json", "vs_installer.opc" ],
+      "program": "vs_SSMS.exe",
+      "product": "*SQL Server Management Studio*",
+      "maker": "Microsoft*",
+      "versionFile": "Catalog.json",
+      "versionEntry": "info.productDisplayVersion"
+    }
+  ],
+  "package": {
+    "name": "SQL Server Management Studio",
+    "installArguments": "--noWeb --quiet --wait --norestart",
+    "uninstallArguments": "--quiet --norestart"
+  }
+}

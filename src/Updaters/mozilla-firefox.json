@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "Mozilla Firefox",
+  "product": "^(Mozilla )?Firefox\\b",
+  "maker": "^Mozilla",
+  "source": "https://firefox-admin-docs.mozilla.org/reference/policies/disableappupdate/",
+  "note": "Firefox then says that its updates are turned off by the organization.",
+  "values": [
+    {
+      "key": "SOFTWARE\\Policies\\Mozilla\\Firefox",
+      "name": "DisableAppUpdate",
+      "value": 1
+    }
+  ]
+}

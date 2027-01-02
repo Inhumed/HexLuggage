@@ -13,6 +13,7 @@ settings from `Package.json`. No code is generated per app.
 ## Alternatives considered
 - **C# throughout:** adds a program of our own to every package, which nobody can read or fix on the PC.
 - **PowerShell throughout:** a large wizard with builders and plugins is harder to test and maintain in PowerShell.
+- **Do nothing:** keeps the existing build, which this rebuild replaces.
 
 ## Consequences
 - Windows already has what the wrapper needs, and support can read what a package does.

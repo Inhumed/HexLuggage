@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.CveLookup",
+  "name": "CVE lookup",
+  "version": "1.0.2",
+  "maker": "Packager",
+  "description": "Looks up which of your published versions have known security holes (CVEs), on two public lists of the US government. It only sends the names of products that you approved, never a version.",
+  "run": "LookUpCve.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [ "services.nvd.nist.gov", "www.cisa.gov" ],
+  "supplies": [ "vulnerability" ],
+  "keepsFiles": true,
+  "actions": [
+    {
+      "id": "lookup",
+      "title": "Look up known security holes...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "link",
+      "title": "Link packages to the CVE list...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "linkSelected",
+      "title": "Link to the CVE list...",
+      "menus": [ "package" ],
+      "packages": "several"
+    }
+  ]
+}

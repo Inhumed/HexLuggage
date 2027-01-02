@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>PrepareInstaller</AssemblyName>
+    <RootNamespace>Packaging.Preparer</RootNamespace>
+    <Description>The plugin that prepares installers by rules. Its Plugin.json and rules are in src/Plugins.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,7 +1,8 @@
 # Virtual machine test
 
 Tests the packages on a Windows virtual machine (VM) that you can throw away. It covers build steps 1 and 2, and grows
-with each step. ⚠ It does not test BMC or Intune: running as SYSTEM here is only the closest stand-in.
+with each step. It needs an account with administrator rights. Without one, use the
+[test with only a SYSTEM window](system-test.md). ⚠ It does not test BMC or Intune: running as SYSTEM here is only the closest stand-in.
 
 ## 1. Make the VM
 You need about 70 GB of free disk space and 8 GB of memory in the PC.
@@ -20,7 +21,7 @@ You need about 70 GB of free disk space and 8 GB of memory in the PC.
 ## 2. Put the test files in the VM
 Unpack the repository, or the zip you were given, to `C:\HexLuggage` in the VM. Download these into `C:\Installers`:
 - [Chrome Enterprise, 64-bit MSI](https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi)
-- [Notepad++ 8.7.1, 64-bit installer](https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.7.1/npp.8.7.1.Installer.x64.exe)
+- [Notepad++ 8.9.9.1, 64-bit installer](https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.x64.exe)
 
 Open PowerShell with **Run as administrator**. Keep this one window for everything below.
 
@@ -30,7 +31,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 Get-ChildItem -Path C:\HexLuggage -Recurse | Unblock-File
 Set-Location C:\HexLuggage
 .\tools\New-TestPackage.ps1 -OutputFolder C:\Test -SampleFolder .\samples\Google.Chrome -InstallerPath C:\Installers\googlechromestandaloneenterprise64.msi
-.\tools\New-TestPackage.ps1 -OutputFolder C:\Test -SampleFolder .\samples\NotepadPlusPlus.Editor -InstallerPath C:\Installers\npp.8.7.1.Installer.x64.exe
+.\tools\New-TestPackage.ps1 -OutputFolder C:\Test -SampleFolder .\samples\NotepadPlusPlus.Editor -InstallerPath C:\Installers\npp.8.9.9.1.Installer.x64.exe
 .\tools\New-TestPackage.ps1 -OutputFolder C:\Test -SampleFolder .\samples\Sample.SignedInUser
 ```
 Each one prints its folder, and the first two print who signed the installer. Expect `(Valid)` for both.
@@ -72,6 +73,7 @@ Expect 0 six times. To look at Notepad++ and its shortcut, run only its install 
 
 ## 5. A step for the signed-in user
 This worked on a GitHub Windows machine, but nobody can see the screen there. Watch for a window that flashes.
+In a SYSTEM window the second line below looks in the wrong folder: use [this test](system-test.md), part 5, instead.
 
 🟪 **ELEVATED** · PowerShell 5.1 · VM · makes changes · same window
 ```powershell

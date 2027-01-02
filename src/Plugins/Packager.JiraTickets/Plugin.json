@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.JiraTickets",
+  "name": "Jira tickets",
+  "version": "1.0.1",
+  "maker": "Packager",
+  "description": "Makes one Jira ticket for each app that is out of date, after you saw every text. It looks for an open ticket first. It asks for your Jira token each time and keeps it nowhere.",
+  "run": "MakeTickets.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [ "*.atlassian.net", "api.atlassian.com" ],
+  "reads": [ "vulnerability", "availableVersion", "inventory" ],
+  "keepsFiles": true,
+  "actions": [
+    {
+      "id": "make",
+      "title": "Make tickets for outdated apps...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "published",
+      "title": "Tell tickets that the new version is live...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    }
+  ],
+  "settings": [
+    {
+      "key": "form",
+      "title": "Address of the request form",
+      "kind": "text",
+      "scope": "everyone",
+      "hint": "Open the form in Jira's customer portal and copy its address. It may only need a summary and a description."
+    },
+    {
+      "key": "email",
+      "title": "Your email address at Atlassian",
+      "kind": "text",
+      "hint": "The account that your token belongs to."
+    }
+  ]
+}

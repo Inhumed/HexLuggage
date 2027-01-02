@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Packaging.Tests</RootNamespace>
+    <!-- One test finds the source code through the real path of its own file. -->
+    <PathMap></PathMap>
+    <IsPackable>false</IsPackable>
+    <!-- Two versions like those of the Notepad++ installer. A test uses this program as an installer. -->
+    <FileVersion>8.7.1.0</FileVersion>
+    <InformationalVersion>8.71</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="WindowsBase" />
+    <ProjectReference Include="..\..\src\Packaging.Core\Packaging.Core.csproj" />
+    <ProjectReference Include="..\..\src\Packaging.Cli\Packaging.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Packaging.Wizard\Packaging.Wizard.csproj" />
+    <ProjectReference Include="..\Packaging.TestPlugin\Packaging.TestPlugin.csproj" ReferenceOutputAssembly="false" OutputItemType="None" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="CveAnswers\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\older-packages\*" LinkBase="OlderPackages" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Updaters\**\*" LinkBase="Updaters" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup>
+    <UsesPluginClasses>true</UsesPluginClasses>
+  </PropertyGroup>
+  <Import Project="..\..\src\Wrapper.targets" />
+  <Import Project="..\..\src\Plugins.targets" />
+</Project>

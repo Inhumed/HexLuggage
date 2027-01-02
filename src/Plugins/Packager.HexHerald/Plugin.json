@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.HexHerald",
+  "name": "HexHerald for Intune",
+  "version": "1.0.1",
+  "maker": "Packager",
+  "description": "Reads the list of apps in Intune with your own work account, and shows which of your packages are older there or missing. It only reads: it uploads nothing and changes nothing in Intune.",
+  "run": "HexHerald.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [ "graph.microsoft.com", "login.microsoftonline.com" ],
+  "supplies": [ "deployment" ],
+  "reads": [ "deployment" ],
+  "actions": [
+    {
+      "id": "read",
+      "title": "Read the apps in Intune...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "show",
+      "title": "Our packages in Intune",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "link",
+      "title": "Link packages to Intune...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "linkSelected",
+      "title": "Link to Intune...",
+      "menus": [ "package" ],
+      "packages": "several"
+    }
+  ],
+  "settings": [
+    {
+      "key": "clientId",
+      "title": "Application ID for the sign-in",
+      "kind": "text",
+      "scope": "everyone",
+      "hint": "Your administrator makes it once in Microsoft Entra. It is no password. See the README."
+    },
+    {
+      "key": "tenant",
+      "title": "Tenant ID",
+      "kind": "text",
+      "scope": "everyone",
+      "hint": "The ID of your organization at Microsoft. It is on the same page as the application ID. After a change, read the apps again."
+    }
+  ]
+}

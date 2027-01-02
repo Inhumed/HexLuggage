@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A BMC operational rule with blanks. BmcRule.cs fills them in and takes this comment out.
+  UNTESTED in BMC: typed from pictures of a rule that BMC imports.
+  Step 1 places the package on the PC. Step 2 runs it.
+  The IDs are placeholders: BMC matches the rule and the package by name.
+-->
+<EXPORT>
+<OBJECTS>
+<OBJECT type="_DB_OBJECTTYPE_OPERATIONALRULE_" id="900001">
+<NAME>{{RuleName}}</NAME>
+<ATTRIBUTES>
+<ATTRIBUTE name="_DB_ATTR_KIOSKICON_">or/kiosk/oprules_pkg.png</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_LARGEICON_">or/oprules_l.png</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_SMALLICON_">or/oprules_pkg.png</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_NAME_">{{RuleName}}</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPRULE_TYPE_">_DB_OPRULETYPE_SWRULE_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_FPDEPLOYMENT_">_FPDEPLOY_NOTAVAILABLE_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_NOTES_">{{Notes}}</ATTRIBUTE>
+</ATTRIBUTES>
+<RELATIONS>
+<RELATION name="OpRuleStep">
+<OBJECT type="_DB_OBJECTTYPE_OPERATIONALSTEP_" id="900002"/>
+<OBJECT type="_DB_OBJECTTYPE_OPERATIONALSTEP_" id="900003"/>
+</RELATION>
+<RELATION name="OpRulePackage">
+<OBJECT type="_DB_OBJECTTYPE_PACKAGE_" id="900004"/>
+</RELATION>
+</RELATIONS>
+</OBJECT>
+<OBJECT type="_DB_OBJECTTYPE_OPERATIONALSTEP_" id="900002">
+<NAME>_DB_OBJECTTYPE_OPERATIONALSTEP_1{{RuleName}}</NAME>
+<ATTRIBUTES>
+<ATTRIBUTE name="_DB_ATTR_ISACTIVE_">1</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_NUMBER_">1</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_TYPE_">_DB_STEPNAME_INSTALLPKG_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_VERIFCONDITION_">_DB_STEPACTION_VERIFNONE_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_STOPONERROR_">_DB_STEPACTION_FAILED_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_STEPACTIONSUCCESS_">_DB_STEPACTION_CONTINUE_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_GOTOSUCCESSSTEP_">0</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_GOTOFAILSTEP_">0</ATTRIBUTE>
+</ATTRIBUTES>
+<PARAMETERS>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_PKGNAME_</StepParamLabel>
+<StepParamType>StringPackage</StepParamType>
+<StepParamValue>{{PackageName}}</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_PKGCHECKSUM_</StepParamLabel>
+<StepParamType>String</StepParamType>
+<StepParamValue>{{PackageChecksum}}</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_VALIDERETURNCODE_</StepParamLabel>
+<StepParamType>String</StepParamType>
+<StepParamValue>0</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_REBOOTIFNEEDED_</StepParamLabel>
+<StepParamType>Boolean</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_CHECKINTEGRITY_</StepParamLabel>
+<StepParamType>Boolean</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_DEFERREDREBOOT_</StepParamLabel>
+<StepParamType>Boolean</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_REPORTCOUNT_</StepParamLabel>
+<StepParamType>Integer</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_REPORTDELAY_</StepParamLabel>
+<StepParamType>Integer</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_ACCEPTATIONTIMEOUT_</StepParamLabel>
+<StepParamType>Integer</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_LOCALIZEDMESSAGE1_</StepParamLabel>
+<StepParamType>String</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_LOCALIZEDMESSAGE2_</StepParamLabel>
+<StepParamType>String</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_DEFAULTMESSAGE_</StepParamLabel>
+<StepParamType>String</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_LOCKFORCEREBOOT_</StepParamLabel>
+<StepParamType>Boolean</StepParamType>
+<StepParamValue></StepParamValue>
+<StepParamIsSet>false</StepParamIsSet>
+</PARAMETER>
+</PARAMETERS>
+</OBJECT>
+<OBJECT type="_DB_OBJECTTYPE_OPERATIONALSTEP_" id="900003">
+<NAME>_DB_OBJECTTYPE_OPERATIONALSTEP_2{{RuleName}}</NAME>
+<ATTRIBUTES>
+<ATTRIBUTE name="_DB_ATTR_ISACTIVE_">1</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_NUMBER_">2</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_TYPE_">_DB_STEPNAME_RUNPROGRAM_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_VERIFCONDITION_">_DB_STEPACTION_VERIFNONE_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_STOPONERROR_">_DB_STEPACTION_FAILED_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_STEPACTIONSUCCESS_">_DB_STEPACTION_CONTINUE_</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_GOTOSUCCESSSTEP_">0</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_OPSTEP_GOTOFAILSTEP_">0</ATTRIBUTE>
+</ATTRIBUTES>
+<PARAMETERS>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_PROGRAMPATH_</StepParamLabel>
+<StepParamType>StringPath</StepParamType>
+<StepParamValue>{{ProgramPath}}</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_WAITENDOFRUN_</StepParamLabel>
+<StepParamType>Boolean</StepParamType>
+<StepParamValue>true</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_BLINDMODE_</StepParamLabel>
+<StepParamType>Boolean</StepParamType>
+<StepParamValue>true</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_PROGRAMCONTEXT_</StepParamLabel>
+<StepParamType>Boolean</StepParamType>
+<StepParamValue>true</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_VALIDERETURNCODE_</StepParamLabel>
+<StepParamType>String</StepParamType>
+<StepParamValue>{{ValidReturnCodes}}</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+<PARAMETER>
+<StepParamLabel>_DB_STEPPARAM_SHELLPARSER_</StepParamLabel>
+<StepParamType>Boolean</StepParamType>
+<StepParamValue>false</StepParamValue>
+<StepParamIsSet>true</StepParamIsSet>
+</PARAMETER>
+</PARAMETERS>
+</OBJECT>
+<OBJECT type="_DB_OBJECTTYPE_PACKAGE_" id="900004">
+<NAME>{{PackageName}}</NAME>
+<ATTRIBUTES>
+<ATTRIBUTE name="_DB_ATTR_LARGEICON_">device/packager/package_cust_l.png</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_SMALLICON_">device/packager/package_cust.png</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_NAME_">{{PackageName}}</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_ARCHNAME_">{{ArchiveName}}</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_ARCHIVETYPE_">ZIP</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_TYPE_">CUSTOM</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_SIZE_">{{PackageSizeKb}}</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_SIZE_COMPRESSED_">{{PackageCompressedKb}}</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_NUMBEROFFILE_">{{PackageFileCount}}</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKGADMINRELAY_">0</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_ISDYNAMIC_">1</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_FORCEREASSIGN_">0</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_ISMAPPING_">0</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_CHECKSUM_">{{PackageChecksum}}</ATTRIBUTE>
+<ATTRIBUTE name="_DB_ATTR_PKG_ISREFERENCE_">0</ATTRIBUTE>
+</ATTRIBUTES>
+</OBJECT>
+</OBJECTS>
+</EXPORT>

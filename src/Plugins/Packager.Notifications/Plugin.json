@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.Notifications",
+  "name": "News by email",
+  "version": "1.0.2",
+  "maker": "Packager",
+  "description": "Sends one short email when something about your packages needs attention: a security hole, a newer version, or the same failure on many PCs. It goes out from your own work account, after you saw the whole text. It names packages and counts, and no PC.",
+  "run": "SendNews.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [ "graph.microsoft.com", "login.microsoftonline.com" ],
+  "reads": [ "vulnerability", "availableVersion", "runResult" ],
+  "keepsFiles": true,
+  "actions": [
+    {
+      "id": "send",
+      "title": "Send news by email...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "test",
+      "title": "Send a test message...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "schedule",
+      "title": "Send news every workday...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    }
+  ],
+  "settings": [
+    {
+      "key": "to",
+      "title": "Who gets the news",
+      "kind": "text",
+      "scope": "everyone",
+      "hint": "Email addresses with ; between them. A Teams channel has one too, if your Teams administrator allows it."
+    },
+    {
+      "key": "holes",
+      "title": "Security holes in our versions",
+      "kind": "yesno",
+      "scope": "everyone",
+      "hint": "From the plugin CVE lookup.",
+      "value": "yes"
+    },
+    {
+      "key": "newer",
+      "title": "Newer versions",
+      "kind": "yesno",
+      "scope": "everyone",
+      "hint": "From the plugin Version check.",
+      "value": "yes"
+    },
+    {
+      "key": "failures",
+      "title": "The same failure on many PCs",
+      "kind": "yesno",
+      "scope": "everyone",
+      "hint": "From the plugin Log collector.",
+      "value": "yes"
+    },
+    {
+      "key": "pcs",
+      "title": "Many PCs are at least",
+      "kind": "number",
+      "scope": "everyone",
+      "hint": "On one day, with the same version, action and code.",
+      "value": "5"
+    },
+    {
+      "key": "published",
+      "title": "Packages that were published or rolled back",
+      "kind": "yesno",
+      "scope": "everyone",
+      "hint": "The first message after this starts the count, and names none.",
+      "value": "no"
+    },
+    {
+      "key": "clientId",
+      "title": "Application ID for the sign-in",
+      "kind": "text",
+      "scope": "everyone",
+      "hint": "Your administrator makes it once in Microsoft Entra. It is no password. See the README."
+    },
+    {
+      "key": "tenant",
+      "title": "Tenant",
+      "kind": "text",
+      "scope": "everyone",
+      "hint": "The ID of your organization at Microsoft, or a name such as example.com."
+    }
+  ]
+}

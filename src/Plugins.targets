@@ -1,0 +1,102 @@
+<Project>
+  <!-- A plugin is one folder with all that it needs. These are programs, so their files join their Plugin.json. -->
+  <PropertyGroup>
+    <!-- Only the tests also use the classes of these programs. -->
+    <UsesPluginClasses Condition="'$(UsesPluginClasses)' == ''">false</UsesPluginClasses>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Packaging.Preparer\Packaging.Preparer.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.CveLookup\Packaging.CveLookup.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.AppDiscovery\Packaging.AppDiscovery.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.VersionCheck\Packaging.VersionCheck.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.LogCollector\Packaging.LogCollector.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.Notifications\Packaging.Notifications.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.JiraTickets\Packaging.JiraTickets.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.InstallChanges\Packaging.InstallChanges.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.HexHerald\Packaging.HexHerald.csproj"
+                      ReferenceOutputAssembly="$(UsesPluginClasses)" OutputItemType="PluginProgram"
+                      GlobalPropertiesToRemove="OutputPath;OutDir" />
+  </ItemGroup>
+  <Target Name="CopyPluginPrograms" AfterTargets="Build">
+    <ItemGroup>
+      <PluginProgram>
+        <Plugin Condition="'%(Filename)' == 'PrepareInstaller'">Packager.PrepareInstaller</Plugin>
+        <Plugin Condition="'%(Filename)' == 'LookUpCve'">Packager.CveLookup</Plugin>
+        <Plugin Condition="'%(Filename)' == 'DiscoverApps'">Packager.AppDiscovery</Plugin>
+        <Plugin Condition="'%(Filename)' == 'CheckVersions'">Packager.VersionCheck</Plugin>
+        <Plugin Condition="'%(Filename)' == 'CollectResults'">Packager.LogCollector</Plugin>
+        <Plugin Condition="'%(Filename)' == 'SendNews'">Packager.Notifications</Plugin>
+        <Plugin Condition="'%(Filename)' == 'MakeTickets'">Packager.JiraTickets</Plugin>
+        <Plugin Condition="'%(Filename)' == 'WatchInstall'">Packager.InstallChanges</Plugin>
+        <Plugin Condition="'%(Filename)' == 'HexHerald'">Packager.HexHerald</Plugin>
+      </PluginProgram>
+      <PluginFile Include="@(PluginProgram->'%(RootDir)%(Directory)%(Filename).exe')" />
+      <PluginFile Include="@(PluginProgram->'%(RootDir)%(Directory)%(Filename).exe.config')" />
+      <PluginFile Include="@(PluginProgram->'%(RootDir)%(Directory)Packaging.Core.dll')" />
+      <PluginFile Include="@(PluginProgram->'%(RootDir)%(Directory)Newtonsoft.Json.dll')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PluginFile)" DestinationFolder="$(OutDir)Plugins\%(PluginFile.Plugin)"
+          SkipUnchangedFiles="true" />
+    <!-- For the plugins that use Windows Sandbox. It is part of what an administrator approves. -->
+    <ItemGroup>
+      <SandboxFile Include="$(MSBuildThisFileDirectory)Sandbox\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SandboxFile)" DestinationFolder="$(OutDir)Plugins\Packager.PrepareInstaller\Sandbox"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SandboxFile)" DestinationFolder="$(OutDir)Plugins\Packager.InstallChanges\Sandbox"
+          SkipUnchangedFiles="true" />
+  </Target>
+  <!-- Microsoft's PowerShell module for winget. The project Packaging.VersionCheck gets it. -->
+  <PropertyGroup>
+    <WingetFolder>$(MSBuildThisFileDirectory)Packaging.VersionCheck\obj\winget\</WingetFolder>
+  </PropertyGroup>
+  <Target Name="CopyWingetModule" AfterTargets="CopyPluginPrograms">
+    <!-- Only what Windows PowerShell on a 64-bit PC needs. -->
+    <ItemGroup>
+      <WingetFile Include="$(WingetFolder)files\Microsoft.WinGet.Client.psd1;$(WingetFolder)files\Format.ps1xml;
+                           $(WingetFolder)files\NOTICE.txt;$(WingetFolder)files\net48\**\*"
+                  Exclude="$(WingetFolder)files\net48\SharedDependencies\arm64\*;
+                           $(WingetFolder)files\net48\SharedDependencies\x86\*" />
+      <WingetFile>
+        <Inside>$([MSBuild]::MakeRelative('$(WingetFolder)files', '%(FullPath)'))</Inside>
+      </WingetFile>
+    </ItemGroup>
+    <Copy SourceFiles="@(WingetFile)"
+          DestinationFiles="@(WingetFile->'$(OutDir)Plugins\Packager.VersionCheck\Microsoft.WinGet.Client\%(Inside)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+  <!-- Microsoft's sign-in, for the plugins that use a work account. Only the files for 64-bit Intel and AMD PCs. -->
+  <Target Name="CopySignInFiles" AfterTargets="CopyPluginPrograms">
+    <PropertyGroup>
+      <NewsFolder>@(PluginProgram->WithMetadataValue('Filename', 'SendNews')->'%(RootDir)%(Directory)')</NewsFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <SignInFile Include="$(NewsFolder)*.dll"
+                  Exclude="$(NewsFolder)Packaging.Core.dll;$(NewsFolder)Newtonsoft.Json.dll" />
+      <SignInFile Include="$(NewsFolder)runtimes\win-x64\native\msalruntime.dll" Folder="runtimes\win-x64\native\" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SignInFile)" DestinationFolder="$(OutDir)Plugins\Packager.Notifications\%(SignInFile.Folder)"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SignInFile)" DestinationFolder="$(OutDir)Plugins\Packager.HexHerald\%(SignInFile.Folder)"
+          SkipUnchangedFiles="true" />
+  </Target>
+  <!-- The samples are for people who write a plugin. Each plugin that is a script gets its own copy of the module. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\samples\plugins\**\*" LinkBase="SamplePlugins"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CopyPluginModule" AfterTargets="Build">
+    <PropertyGroup>
+      <PluginModule>$(MSBuildThisFileDirectory)PluginModule\Packager.Plugin.psm1</PluginModule>
+    </PropertyGroup>
+    <ItemGroup>
+      <ScriptPlugin Include="$(MSBuildThisFileDirectory)Plugins\*\*.ps1" Parent="Plugins" />
+      <ScriptPlugin Include="$(MSBuildThisFileDirectory)..\samples\plugins\*\*.ps1" Parent="SamplePlugins" />
+      <ScriptPlugin>
+        <Folder>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(FullPath)'))))</Folder>
+      </ScriptPlugin>
+    </ItemGroup>
+    <Copy SourceFiles="$(PluginModule)" DestinationFolder="$(OutDir)%(ScriptPlugin.Parent)\%(ScriptPlugin.Folder)"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>
