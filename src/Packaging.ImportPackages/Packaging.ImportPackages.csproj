@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ImportPackages</AssemblyName>
+    <RootNamespace>Packaging.ImportPackages</RootNamespace>
+    <Description>The plugin that reads packages of the older packaging tool. Its Plugin.json is in src/Plugins.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+  </ItemGroup>
+</Project>

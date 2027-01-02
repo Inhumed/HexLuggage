@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "1.0.0",
+  "exportedAtUtc": "2027-01-01T12:00:00Z",
+  "exportedBy": "sample.user",
+  "sourceType": "Applications",
+  "sourceFolderName": "Sample_Connector",
+  "definition": {
+    "schemaVersion": "0.1.0-candidate",
+    "recordType": "Definition",
+    "identity": {
+      "type": "Applications",
+      "folderName": "Sample_Connector",
+      "applicationName": "Sample Connector",
+      "publisher": "Sample",
+      "packageId": ""
+    },
+    "packaging": {
+      "packagingMode": "Standard",
+      "sourceInstallerPath": "",
+      "installerBaseName": "",
+      "installCommandLineArguments": "/quiet API_KEY=made-up-value",
+      "uninstallDisplayNameFilter": "",
+      "uninstallCommandLineArguments": "",
+      "uninstallerFixedPath": "",
+      "uninstallerBundledFileName": "",
+      "uninstallHandledByHook": true,
+      "exeRepairEnabled": false,
+      "repairCommandLineArguments": "",
+      "manualVersion": "2.5",
+      "versionKeyFile": "connector.dll",
+      "useManualVersion": true,
+      "createDesktopShortcut": true,
+      "deleteFolderAfterDeployment": true,
+      "desktopShortcutSearchTerm": "",
+      "installArgumentListOverride": "",
+      "includeModules": [
+        "Sample.Secrets"
+      ],
+      "generateNoPsadtWrapper": false,
+      "sourceMode": "Folder",
+      "folderEntryPointRelativePath": "Setup\\connector.exe",
+      "installAsContext": "User"
+    },
+    "notes": "",
+    "intune": {
+      "description": "",
+      "minimumWindowsRelease": "",
+      "installScript": "",
+      "installArguments": "",
+      "uninstallScript": "",
+      "uninstallArguments": "",
+      "installationTimeRequiredMins": "",
+      "owner": "",
+      "developer": "",
+      "informationUrl": "",
+      "privacyInformationUrl": "",
+      "detectionScriptMinimumVersion": "",
+      "detectionFilePath": "",
+      "detectionFileName": "",
+      "detectionFileVersion": "",
+      "detectionRegistryKey": "",
+      "detectionRegistryValueName": "",
+      "detectionRegistryValue": "",
+      "iconPath": "",
+      "detectionScriptPath": "",
+      "architecture": "Auto",
+      "architectureFlags": [],
+      "detectionType": "Auto",
+      "showAsFeatured": null,
+      "allowAvailableUninstall": null,
+      "minimumFreeDiskSpaceMb": null,
+      "categoryNames": [],
+      "scopeTagNames": [],
+      "suggestedAssignment": "",
+      "detectionFileRules": [],
+      "detectionRegistryRules": [
+        {
+          "keyPath": "HKCU\\Software\\Sample\\Connector",
+          "valueName": "Version",
+          "operationType": "version",
+          "operator": "greaterThanOrEqual",
+          "comparisonValue": "2.5",
+          "check32BitOn64System": false
+        }
+      ],
+      "returnCodes": [],
+      "dependencies": [],
+      "supersedence": {
+        "mode": "None",
+        "targetType": "",
+        "targetFolderName": "",
+        "targetPackageId": "",
+        "targetVersion": "",
+        "uninstallPreviousVersion": false
+      },
+      "assignments": []
+    },
+    "extraFiles": [
+      {
+        "source": "\\\\server.example.com\\share\\connector.config",
+        "destination": "Root",
+        "note": "Holds the key"
+      }
+    ],
+    "runtime": {
+      "firewallRules": [],
+      "deploymentScripts": []
+    },
+    "providers": {
+      "winget": {
+        "packageId": ""
+      },
+      "evergreen": {
+        "appName": ""
+      },
+      "github": {
+        "owner": "",
+        "repository": ""
+      }
+    },
+    "reserved": {
+      "publicationTargets": [],
+      "retention": {}
+    },
+    "discovery": null,
+    "status": {
+      "state": "Draft",
+      "revision": 0,
+      "createdAt": "2026-11-02T14:00:00Z",
+      "updatedAt": "2026-11-02T14:00:00Z",
+      "lastChangedBy": "sample.user"
+    }
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "schemaVersion": "1.0.0",
+  "exportedAtUtc": "2027-01-01T12:00:00Z",
+  "exportedBy": "sample.user",
+  "sourceType": "Applications",
+  "sourceFolderName": "SampleViewer",
+  "definition": {
+    "schemaVersion": "0.1.0-candidate",
+    "recordType": "Definition",
+    "identity": {
+      "type": "Applications",
+      "folderName": "SampleViewer",
+      "applicationName": "Sample Viewer",
+      "publisher": "Sample Software, Inc.",
+      "packageId": "Sample.Viewer"
+    },
+    "packaging": {
+      "packagingMode": "Standard",
+      "sourceInstallerPath": "",
+      "installerBaseName": "SampleViewer.msi",
+      "installCommandLineArguments": "ALLUSERS=1 INSTALLLEVEL=3 TRANSFORMS=\"Sample Settings.mst\" /qn",
+      "uninstallDisplayNameFilter": "Sample Viewer*",
+      "uninstallCommandLineArguments": "",
+      "uninstallerFixedPath": "",
+      "uninstallerBundledFileName": "",
+      "uninstallHandledByHook": false,
+      "exeRepairEnabled": false,
+      "repairCommandLineArguments": "",
+      "manualVersion": "",
+      "versionKeyFile": "",
+      "useManualVersion": false,
+      "createDesktopShortcut": true,
+      "deleteFolderAfterDeployment": false,
+      "desktopShortcutSearchTerm": "viewer.exe",
+      "installArgumentListOverride": "",
+      "includeModules": [],
+      "generateNoPsadtWrapper": false,
+      "sourceMode": "SingleFile",
+      "folderEntryPointRelativePath": "",
+      "installAsContext": "System"
+    },
+    "notes": "Ask the sample team before changing the settings.",
+    "intune": {
+      "description": "Opens sample files.",
+      "minimumWindowsRelease": "Windows11_23H2",
+      "installScript": "",
+      "installArguments": "",
+      "uninstallScript": "",
+      "uninstallArguments": "",
+      "installationTimeRequiredMins": "45",
+      "owner": "Sample team",
+      "developer": "Sample",
+      "informationUrl": "https://example.com/viewer",
+      "privacyInformationUrl": "",
+      "detectionScriptMinimumVersion": "",
+      "detectionFilePath": "",
+      "detectionFileName": "",
+      "detectionFileVersion": "",
+      "detectionRegistryKey": "",
+      "detectionRegistryValueName": "",
+      "detectionRegistryValue": "",
+      "iconPath": "",
+      "detectionScriptPath": "",
+      "architecture": "Auto",
+      "architectureFlags": [
+        "x64"
+      ],
+      "detectionType": "Auto",
+      "showAsFeatured": true,
+      "allowAvailableUninstall": false,
+      "minimumFreeDiskSpaceMb": 800,
+      "categoryNames": [
+        "Productivity"
+      ],
+      "scopeTagNames": [
+        "Sample tag"
+      ],
+      "suggestedAssignment": "",
+      "detectionFileRules": [
+        {
+          "path": "%ProgramFiles%\\Sample Viewer",
+          "fileOrFolderName": "viewer.exe",
+          "operationType": "version",
+          "operator": "greaterThanOrEqual",
+          "comparisonValue": "4.2.0",
+          "check32BitOn64System": false
+        }
+      ],
+      "detectionRegistryRules": [
+        {
+          "keyPath": "HKLM\\SOFTWARE\\Sample\\Viewer",
+          "valueName": "Edition",
+          "operationType": "exists",
+          "operator": "notConfigured",
+          "comparisonValue": "",
+          "check32BitOn64System": true
+        }
+      ],
+      "returnCodes": [
+        {
+          "code": 3010,
+          "type": "Soft reboot",
+          "description": "Needs a restart"
+        },
+        {
+          "code": 17,
+          "type": "Success",
+          "description": "Was there already"
+        }
+      ],
+      "dependencies": [],
+      "supersedence": {
+        "mode": "PreviousVersion",
+        "targetType": "",
+        "targetFolderName": "",
+        "targetPackageId": "",
+        "targetVersion": "",
+        "uninstallPreviousVersion": false
+      },
+      "assignments": [
+        {
+          "assignmentMode": "include",
+          "targetType": "Group",
+          "groupId": "All devices",
+          "filterType": "include",
+          "filterId": "Sample filter",
+          "intent": "required",
+          "notifications": "showAll",
+          "gracePeriodInMinutes": "",
+          "countdownDisplayBeforeRestartInMinutes": "",
+          "restartNotificationSnoozeDurationInMinutes": "",
+          "useLocalTime": true,
+          "startDateTime": "As soon as possible",
+          "deadlineDateTime": "As soon as possible",
+          "deliveryOptimizationPriority": "foreground",
+          "autoUpdateSupersededApps": "notConfigured",
+          "description": ""
+        },
+        {
+          "assignmentMode": "exclude",
+          "targetType": "Group",
+          "groupId": "Sample testers",
+          "filterType": "include",
+          "filterId": "",
+          "intent": "available",
+          "notifications": "showAll",
+          "gracePeriodInMinutes": "",
+          "countdownDisplayBeforeRestartInMinutes": "",
+          "restartNotificationSnoozeDurationInMinutes": "",
+          "useLocalTime": true,
+          "startDateTime": "As soon as possible",
+          "deadlineDateTime": "As soon as possible",
+          "deliveryOptimizationPriority": "foreground",
+          "autoUpdateSupersededApps": "notConfigured",
+          "description": ""
+        }
+      ]
+    },
+    "extraFiles": [],
+    "runtime": {
+      "firewallRules": [
+        {
+          "ruleId": "1",
+          "direction": "Inbound",
+          "action": "Allow",
+          "profile": "Public",
+          "protocol": "TCP",
+          "localPort": "8080",
+          "remotePort": "",
+          "localAddress": "",
+          "remoteAddress": "",
+          "programPath": "%ProgramFiles%\\Sample Viewer\\viewer.exe",
+          "description": "Sample sharing"
+        },
+        {
+          "ruleId": "2",
+          "direction": "Inbound",
+          "action": "Allow",
+          "profile": "Public",
+          "protocol": "TCP",
+          "localPort": "9000",
+          "remotePort": "",
+          "localAddress": "",
+          "remoteAddress": "192.0.2.0/24",
+          "programPath": "",
+          "description": ""
+        }
+      ],
+      "deploymentScripts": [
+        {
+          "type": "Pre-Deployment",
+          "script": "\\\\server.example.com\\share\\Scripts\\Stop-Viewer.ps1",
+          "arguments": "",
+          "runOnFailure": false,
+          "successCodes": ""
+        },
+        {
+          "type": "Post-Repair",
+          "script": "\\\\server.example.com\\share\\Scripts\\Reset-Viewer.ps1",
+          "arguments": "-Quick",
+          "runOnFailure": true,
+          "successCodes": "0,5"
+        }
+      ]
+    },
+    "providers": {
+      "winget": {
+        "packageId": "Sample.Viewer"
+      },
+      "evergreen": {
+        "appName": ""
+      },
+      "github": {
+        "owner": "",
+        "repository": ""
+      }
+    },
+    "reserved": {
+      "publicationTargets": [],
+      "retention": {}
+    },
+    "discovery": {
+      "sourcePath": "\\\\server.example.com\\share\\SampleViewer.msi",
+      "fileName": "SampleViewer.msi",
+      "installerType": "MSI",
+      "version": "4.2.0",
+      "productCode": "{00000000-0000-0000-0000-000000000042}"
+    },
+    "status": {
+      "state": "Draft",
+      "revision": 7,
+      "createdAt": "2026-11-02T14:00:00Z",
+      "updatedAt": "2026-11-02T14:00:00Z",
+      "lastChangedBy": "sample.user"
+    },
+    "definitionVersion": 7,
+    "lastBuildVersion": 3,
+    "downloadInfo": {
+      "address": "https://example.com/viewer/download",
+      "instructions": "Take the 64-bit MSI.",
+      "latestKnownVersion": "4.3.1"
+    }
+  }
+}

@@ -2,8 +2,8 @@
 
 What was tried by hand or on virtual machines, in short. Never write a computer, account or company name here.
 
-⚠ These tests ran on the code of version 0.4.0 before it was copied here. This copy has another name and icon, `-HL-` in the names of
-its logs, and one plugin less. Its unit tests ran again, but not on Windows.
+⚠ These tests ran on the code of version 0.4.0 before it was copied here. This copy has another name and icon, and `-HL-` in the
+names of its logs. Its unit tests ran again, but not on Windows. The plugin that imports older packages was only tried with made-up ones.
 
 | Date | What | Where | Result |
 |---|---|---|---|

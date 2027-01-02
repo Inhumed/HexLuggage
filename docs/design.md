@@ -826,7 +826,7 @@ Plugins add actions, pages and checks to the wizard. The plan for them was appro
 
 | Plugin | Does | When |
 | --- | --- | --- |
-| Import from other tools | Reads existing package definitions and fills in as much of the wizard as it can | Later |
+| Import from an older tool | Reads a package definition of an older version of this tool and fills in as much of the wizard as it can, one package at a time | Built as a [plugin](../src/Plugins/Packager.ImportPackages/README.md), not tried with real packages yet |
 | Intune upload | Signs in to Intune, creates an app for each new version from the settings .json, and uploads the .intunewin file | Optional, at a late stage |
 | Installer updates | Finds newer installers on the internet. Finding them in Intake is part of the first release | Later |
 | Status report, environment transfer | Shows managers the state of every package, and moves packages between environments | Status report built, the other one later |

@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "1.0.0",
+  "exportedAtUtc": "2027-01-01T12:00:00Z",
+  "exportedBy": "sample.user",
+  "sourceType": "Configurations",
+  "sourceFolderName": "SampleSettings",
+  "definition": {
+    "schemaVersion": "0.1.0-candidate",
+    "recordType": "Definition",
+    "identity": {
+      "type": "Configurations",
+      "folderName": "SampleSettings",
+      "applicationName": "Sample Settings",
+      "publisher": "Sample",
+      "packageId": ""
+    },
+    "packaging": {
+      "packagingMode": "Standard",
+      "sourceInstallerPath": "",
+      "installerBaseName": "",
+      "installCommandLineArguments": "",
+      "uninstallDisplayNameFilter": "",
+      "uninstallCommandLineArguments": "",
+      "uninstallerFixedPath": "",
+      "uninstallerBundledFileName": "",
+      "uninstallHandledByHook": false,
+      "exeRepairEnabled": false,
+      "repairCommandLineArguments": "",
+      "manualVersion": "",
+      "versionKeyFile": "",
+      "useManualVersion": false,
+      "createDesktopShortcut": false,
+      "deleteFolderAfterDeployment": false,
+      "desktopShortcutSearchTerm": "",
+      "installArgumentListOverride": "",
+      "includeModules": [],
+      "generateNoPsadtWrapper": true,
+      "sourceMode": "Folder",
+      "folderEntryPointRelativePath": "Set-Sample.ps1",
+      "installAsContext": "System"
+    },
+    "notes": "",
+    "intune": {
+      "description": "Sets the sample settings.",
+      "minimumWindowsRelease": "",
+      "installScript": "Set-Sample.ps1",
+      "installArguments": "-Mode On",
+      "uninstallScript": "Set-Sample.ps1",
+      "uninstallArguments": "-Mode Off",
+      "installationTimeRequiredMins": "",
+      "owner": "",
+      "developer": "",
+      "informationUrl": "",
+      "privacyInformationUrl": "",
+      "detectionScriptMinimumVersion": "",
+      "detectionFilePath": "",
+      "detectionFileName": "",
+      "detectionFileVersion": "",
+      "detectionRegistryKey": "",
+      "detectionRegistryValueName": "",
+      "detectionRegistryValue": "",
+      "iconPath": "",
+      "detectionScriptPath": "",
+      "architecture": "Auto",
+      "architectureFlags": [],
+      "detectionType": "Auto",
+      "showAsFeatured": null,
+      "allowAvailableUninstall": null,
+      "minimumFreeDiskSpaceMb": null,
+      "categoryNames": [],
+      "scopeTagNames": [],
+      "suggestedAssignment": "",
+      "detectionFileRules": [],
+      "detectionRegistryRules": [
+        {
+          "keyPath": "HKLM\\SOFTWARE\\Sample\\Settings",
+          "valueName": "Mode",
+          "operationType": "string",
+          "operator": "equal",
+          "comparisonValue": "On",
+          "check32BitOn64System": false
+        }
+      ],
+      "returnCodes": [],
+      "dependencies": [],
+      "supersedence": {
+        "mode": "None",
+        "targetType": "",
+        "targetFolderName": "",
+        "targetPackageId": "",
+        "targetVersion": "",
+        "uninstallPreviousVersion": false
+      },
+      "assignments": []
+    },
+    "extraFiles": [],
+    "runtime": {
+      "firewallRules": [],
+      "deploymentScripts": [
+        {
+          "type": "Install",
+          "script": "Set-Sample.ps1",
+          "arguments": "-Mode On",
+          "runOnFailure": false,
+          "successCodes": ""
+        },
+        {
+          "type": "Uninstall",
+          "script": "Set-Sample.ps1",
+          "arguments": "-Mode Off",
+          "runOnFailure": false,
+          "successCodes": ""
+        }
+      ]
+    },
+    "providers": {
+      "winget": {
+        "packageId": ""
+      },
+      "evergreen": {
+        "appName": ""
+      },
+      "github": {
+        "owner": "",
+        "repository": ""
+      }
+    },
+    "reserved": {
+      "publicationTargets": [],
+      "retention": {}
+    },
+    "discovery": null,
+    "status": {
+      "state": "Draft",
+      "revision": 0,
+      "createdAt": "2026-11-02T14:00:00Z",
+      "updatedAt": "2026-11-02T14:00:00Z",
+      "lastChangedBy": "sample.user"
+    }
+  }
+}

@@ -131,6 +131,7 @@ namespace Packaging.Tests
         [InlineData("Packager.JiraTickets")]
         [InlineData("Packager.InstallChanges")]
         [InlineData("Packager.HexHerald")]
+        [InlineData("Packager.ImportPackages")]
         public void Ends_with_2_when_it_can_not_read_the_question(string name)
         {
             Plugin plugin = Plugin.Read(Path.Combine(ToolFolder, "Plugins", name));
@@ -153,7 +154,7 @@ namespace Packaging.Tests
         {
             string[] folders = new[] { "Plugins", "SamplePlugins" }.SelectMany(name =>
                 Directory.GetDirectories(Path.Combine(ToolFolder, name))).ToArray();
-            Assert.Equal(13, folders.Length);
+            Assert.Equal(14, folders.Length);
             foreach (string folder in folders)
             {
                 Plugin plugin = Plugin.Read(folder);

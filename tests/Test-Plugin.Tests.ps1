@@ -31,6 +31,7 @@ Describe 'Test-Plugin' {
         'src\Plugins\Packager.LogCollector', 'src\Plugins\Packager.Notifications'
         'src\Plugins\Packager.JiraTickets', 'src\Plugins\Packager.InstallChanges'
         'src\Plugins\Packager.HexHerald'
+        'src\Plugins\Packager.ImportPackages'
     ) {
         $found = Test-Plugin -Path (Join-Path $script:Root $_) -TestFolder $PSScriptRoot -WarningAction SilentlyContinue
         ($found | ForEach-Object { "$($_.Place): $($_.Problem)" }) -join "`n" | Should -BeNullOrEmpty

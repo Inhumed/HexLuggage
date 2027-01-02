@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.ImportPackages",
+  "name": "Import older packages",
+  "version": "1.0.2",
+  "maker": "Packager",
+  "description": "Reads a package of the older packaging tool, shows what happens to each of its values, and fills in a new package with them. You choose the installer and build it. It changes nothing in the older tool's folders.",
+  "run": "ImportPackages.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [],
+  "keepsFiles": true,
+  "actions": [
+    {
+      "id": "import",
+      "title": "Import a package from the older tool...",
+      "menus": [ "plugins" ],
+      "packages": "none"
+    }
+  ]
+}
