@@ -2,8 +2,8 @@
 
 What was tried by hand or on virtual machines, in short. Never write a computer, account or company name here.
 
-⚠ These tests ran on the code of version 0.4.0 before it was copied here. This copy has another name and icon, `-HL-` in the names of
-its logs, and one plugin less. Its unit tests ran again, but not on Windows.
+⚠ These tests ran on the code of version 0.4.0 before it was copied here. This copy has another name and icon, and `-HL-` in the
+names of its logs. Its unit tests ran again, but not on Windows. The plugin that imports older packages was only tried with made-up ones.
 
 | Date | What | Where | Result |
 |---|---|---|---|
@@ -14,5 +14,6 @@ its logs, and one plugin less. Its unit tests ran again, but not on Windows.
 | 2026-12-31 to 2027-01-02 | Packages with real installers, for one user and for the whole PC, MSI, EXE and Store format | Same, as SYSTEM | Installed, detected and uninstalled. An installer that closes an app, or updates itself, does that here too |
 | 2026-12-31 | The BMC rules and the checksum script, with a folder and a zip that stand in for BMC | Same | Worked. ⚠ Nothing ran in BMC itself |
 | 2027-01-02 | Two PCs that use one Packages folder on a share at the same moment | Two virtual machines | No work was lost. When one PC lost its connection, a package was free again after 24 to 144 seconds |
+| 2027-01-02 | [The script that closes the install folder](install-folder-test.md), by hand, and its unit tests | One virtual machine | In the first try, packages that were in the folder before stayed open. Fixed: 99 of 233 files and folders let users change them before, and none afterwards. All 35 unit tests passed |
 
-Not tried: BMC, Intune, a real Jira site, mail with a real account, and [the script that closes the install folder](install-folder-test.md).
+Not tried: BMC, Intune, a real Jira site, and mail with a real account.

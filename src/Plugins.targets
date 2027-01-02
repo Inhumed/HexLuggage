@@ -13,7 +13,8 @@
                                $(MSBuildThisFileDirectory)Packaging.Notifications\Packaging.Notifications.csproj;
                                $(MSBuildThisFileDirectory)Packaging.JiraTickets\Packaging.JiraTickets.csproj;
                                $(MSBuildThisFileDirectory)Packaging.InstallChanges\Packaging.InstallChanges.csproj;
-                               $(MSBuildThisFileDirectory)Packaging.HexHerald\Packaging.HexHerald.csproj"
+                               $(MSBuildThisFileDirectory)Packaging.HexHerald\Packaging.HexHerald.csproj;
+                               $(MSBuildThisFileDirectory)Packaging.ImportPackages\Packaging.ImportPackages.csproj"
                       ReferenceOutputAssembly="$(UsesPluginClasses)" OutputItemType="PluginProgram"
                       GlobalPropertiesToRemove="OutputPath;OutDir" />
   </ItemGroup>
@@ -29,6 +30,7 @@
         <Plugin Condition="'%(Filename)' == 'MakeTickets'">Packager.JiraTickets</Plugin>
         <Plugin Condition="'%(Filename)' == 'WatchInstall'">Packager.InstallChanges</Plugin>
         <Plugin Condition="'%(Filename)' == 'HexHerald'">Packager.HexHerald</Plugin>
+        <Plugin Condition="'%(Filename)' == 'ImportPackages'">Packager.ImportPackages</Plugin>
       </PluginProgram>
       <PluginFile Include="@(PluginProgram->'%(RootDir)%(Directory)%(Filename).exe')" />
       <PluginFile Include="@(PluginProgram->'%(RootDir)%(Directory)%(Filename).exe.config')" />

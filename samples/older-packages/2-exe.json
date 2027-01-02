@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "1.0.0",
+  "exportedAtUtc": "2027-01-01T12:00:00Z",
+  "exportedBy": "sample.user",
+  "sourceType": "Applications",
+  "sourceFolderName": "SampleNotes",
+  "definition": {
+    "schemaVersion": "0.1.0-candidate",
+    "recordType": "Definition",
+    "identity": {
+      "type": "Applications",
+      "folderName": "SampleNotes",
+      "applicationName": "Sample Notes",
+      "publisher": "Sample",
+      "packageId": ""
+    },
+    "packaging": {
+      "packagingMode": "Standard",
+      "sourceInstallerPath": "",
+      "installerBaseName": "SampleNotes-Setup.exe",
+      "installCommandLineArguments": "/S /NoTray",
+      "uninstallDisplayNameFilter": "Sample Notes",
+      "uninstallCommandLineArguments": "/S",
+      "uninstallerFixedPath": "%ProgramFiles%\\Sample Notes\\uninstall.exe",
+      "uninstallerBundledFileName": "",
+      "uninstallHandledByHook": false,
+      "exeRepairEnabled": true,
+      "repairCommandLineArguments": "/S /repair",
+      "manualVersion": "",
+      "versionKeyFile": "",
+      "useManualVersion": false,
+      "createDesktopShortcut": false,
+      "deleteFolderAfterDeployment": false,
+      "desktopShortcutSearchTerm": "",
+      "installArgumentListOverride": "",
+      "includeModules": [],
+      "generateNoPsadtWrapper": false,
+      "sourceMode": "SingleFile",
+      "folderEntryPointRelativePath": "",
+      "installAsContext": "System"
+    },
+    "notes": "",
+    "intune": {
+      "description": "Keeps notes.",
+      "minimumWindowsRelease": "21H2",
+      "installScript": "",
+      "installArguments": "",
+      "uninstallScript": "",
+      "uninstallArguments": "",
+      "installationTimeRequiredMins": "",
+      "owner": "",
+      "developer": "",
+      "informationUrl": "",
+      "privacyInformationUrl": "",
+      "detectionScriptMinimumVersion": "",
+      "detectionFilePath": "",
+      "detectionFileName": "",
+      "detectionFileVersion": "",
+      "detectionRegistryKey": "",
+      "detectionRegistryValueName": "",
+      "detectionRegistryValue": "",
+      "iconPath": "",
+      "detectionScriptPath": "",
+      "architecture": "Auto",
+      "architectureFlags": [
+        "x64",
+        "x86"
+      ],
+      "detectionType": "Auto",
+      "showAsFeatured": null,
+      "allowAvailableUninstall": null,
+      "minimumFreeDiskSpaceMb": null,
+      "categoryNames": [],
+      "scopeTagNames": [],
+      "suggestedAssignment": "",
+      "detectionFileRules": [
+        {
+          "path": "%ProgramFiles%\\Sample Notes",
+          "fileOrFolderName": "notes.exe",
+          "operationType": "exists",
+          "operator": "notConfigured",
+          "comparisonValue": "",
+          "check32BitOn64System": false
+        }
+      ],
+      "detectionRegistryRules": [],
+      "returnCodes": [],
+      "dependencies": [
+        {
+          "type": "Dependencies",
+          "folderName": "Sample.Runtime",
+          "minimumVersion": "8.0",
+          "autoInstall": true,
+          "note": "For the spell checker"
+        }
+      ],
+      "supersedence": {
+        "mode": "Definition",
+        "targetType": "Applications",
+        "targetFolderName": "SampleNotesOld",
+        "targetPackageId": "",
+        "targetVersion": "",
+        "uninstallPreviousVersion": true
+      },
+      "assignments": []
+    },
+    "extraFiles": [],
+    "runtime": {
+      "firewallRules": [],
+      "deploymentScripts": []
+    },
+    "providers": {
+      "winget": {
+        "packageId": ""
+      },
+      "evergreen": {
+        "appName": ""
+      },
+      "github": {
+        "owner": "",
+        "repository": ""
+      }
+    },
+    "reserved": {
+      "publicationTargets": [],
+      "retention": {}
+    },
+    "discovery": null,
+    "status": {
+      "state": "Draft",
+      "revision": 0,
+      "createdAt": "2026-11-02T14:00:00Z",
+      "updatedAt": "2026-11-02T14:00:00Z",
+      "lastChangedBy": "sample.user"
+    }
+  }
+}

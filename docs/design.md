@@ -366,9 +366,10 @@ BMC runs a package as SYSTEM, which may do anything on the PC. So whoever can ch
 | `C:\Program Files\InstallClosed`, for packages with a secret | Everything | Nothing |
 
 - **It changes permissions only.** What a user made before is named in the log, and stays until a person has looked at it. The run ends with 1 until then.
+- **It looks at everything in the folder, each time.** Windows gives the folder’s permissions to what is in it when they change, but that didn’t reach older packages in a test. So the script gives them to each file and folder that still has old ones from above. Permissions that an item has of its own, and its owner, stay.
 - **It refuses links, drives and Windows’ own folders,** and does nothing more in a folder that is closed already.
 - **A package in the closed folder can’t do anything as the signed-in user.** So an app that installs as that user stays in the first folder, and the wizard says so.
-- ⚠ Not tried on Windows or with BMC yet.
+- Tried by hand on one Windows virtual machine. ⚠ Not tried with BMC yet.
 
 Intune copies packages to a folder of its own, so this is about BMC and about packages started by hand.
 
@@ -826,7 +827,7 @@ Plugins add actions, pages and checks to the wizard. The plan for them was appro
 
 | Plugin | Does | When |
 | --- | --- | --- |
-| Import from other tools | Reads existing package definitions and fills in as much of the wizard as it can | Later |
+| Import from an older tool | Reads a package definition of an older version of this tool and fills in as much of the wizard as it can, one package at a time | Built as a [plugin](../src/Plugins/Packager.ImportPackages/README.md), not tried with real packages yet |
 | Intune upload | Signs in to Intune, creates an app for each new version from the settings .json, and uploads the .intunewin file | Optional, at a late stage |
 | Installer updates | Finds newer installers on the internet. Finding them in Intake is part of the first release | Later |
 | Status report, environment transfer | Shows managers the state of every package, and moves packages between environments | Status report built, the other one later |

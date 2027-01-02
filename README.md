@@ -15,10 +15,10 @@ tutorials come next.
 | Tested | State |
 |---|---|
 | On Windows 11 virtual machines: unit tests, the wizard, and real installers as SYSTEM | ✅ Passed, [what was tried](docs/test-results.md) |
-| The ready-made tool in `download`, exactly as it is here | ⚠ Never started on Windows yet. Its code is what passed above, with another name and icon and one plugin left out |
+| The ready-made tool in `download`, exactly as it is here | ⚠ Never started on Windows yet. Its code is what passed above, with another name and icon |
 | Chrome and Notepad++ on one real PC, as SYSTEM | ✅ Passed with an earlier version |
 | [Through BMC and Intune](docs/step-1-test.md) | ⚠ Not done yet |
-| [The script that closes `C:\Install`](docs/install-folder-test.md) | ⚠ Not run on Windows yet. Try it on a test PC first |
+| [The script that closes `C:\Install`](docs/install-folder-test.md) | ✅ Worked by hand on one virtual machine. ⚠ Not with BMC yet. Try it on a test PC first |
 
 ## Requirements
 - Windows 11, 64-bit. It has Windows PowerShell 5.1 and .NET Framework 4.8, and the tool needs nothing else

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "0.1.0-candidate",
+  "recordType": "Definition",
+  "identity": {
+    "type": "Tools",
+    "folderName": "SampleTool",
+    "applicationName": "Sample Tool",
+    "publisher": "Sample",
+    "packageId": ""
+  },
+  "packaging": {
+    "packagingMode": "Standard",
+    "sourceInstallerPath": "\\\\server.example.com\\share\\sampletool.exe",
+    "installerBaseName": "",
+    "uninstallDisplayNameFilter": "",
+    "uninstallCommandLineArguments": "",
+    "uninstallerFixedPath": "",
+    "uninstallerBundledFileName": "",
+    "uninstallHandledByHook": false,
+    "exeRepairEnabled": false,
+    "repairCommandLineArguments": "",
+    "manualVersion": "",
+    "versionKeyFile": "",
+    "useManualVersion": false,
+    "createDesktopShortcut": false,
+    "deleteFolderAfterDeployment": false,
+    "desktopShortcutSearchTerm": "",
+    "installArgumentListOverride": "",
+    "includeModules": [],
+    "generateNoPsadtWrapper": false,
+    "sourceMode": "SingleFile",
+    "folderEntryPointRelativePath": "",
+    "installAsContext": "System",
+    "commandLineArguments": "/silent"
+  },
+  "notes": "",
+  "intune": {
+    "description": "",
+    "minimumWindowsRelease": "",
+    "installScript": "",
+    "installArguments": "",
+    "uninstallScript": "",
+    "uninstallArguments": "",
+    "installationTimeRequiredMins": "",
+    "owner": "",
+    "developer": "",
+    "informationUrl": "",
+    "privacyInformationUrl": "",
+    "detectionScriptMinimumVersion": "",
+    "detectionFilePath": "%ProgramFiles%\\Sample Tool",
+    "detectionFileName": "tool.exe",
+    "detectionFileVersion": "1.0",
+    "detectionRegistryKey": "",
+    "detectionRegistryValueName": "",
+    "detectionRegistryValue": "",
+    "iconPath": "",
+    "detectionScriptPath": "",
+    "architecture": "x64",
+    "architectureFlags": [],
+    "detectionType": "Auto",
+    "showAsFeatured": null,
+    "allowAvailableUninstall": null,
+    "minimumFreeDiskSpaceMb": null,
+    "categoryNames": [],
+    "scopeTagNames": [],
+    "suggestedAssignment": "",
+    "detectionFileRules": [],
+    "detectionRegistryRules": [],
+    "returnCodes": [],
+    "dependencies": [],
+    "supersedence": {
+      "mode": "None",
+      "targetType": "",
+      "targetFolderName": "",
+      "targetPackageId": "",
+      "targetVersion": "",
+      "uninstallPreviousVersion": false
+    },
+    "assignments": []
+  },
+  "extraFiles": [],
+  "runtime": {
+    "firewallRules": [],
+    "deploymentScripts": [],
+    "preScript": "\\\\server.example.com\\share\\before.ps1",
+    "postScript": "",
+    "deleteFolderAfterDeployment": true
+  },
+  "providers": {
+    "winget": {
+      "packageId": ""
+    },
+    "evergreen": {
+      "appName": ""
+    },
+    "github": {
+      "owner": "",
+      "repository": ""
+    }
+  },
+  "reserved": {
+    "publicationTargets": [],
+    "retention": {}
+  },
+  "discovery": null,
+  "status": {
+    "state": "Draft",
+    "revision": 0,
+    "createdAt": "2026-11-02T14:00:00Z",
+    "updatedAt": "2026-11-02T14:00:00Z",
+    "lastChangedBy": "sample.user"
+  }
+}

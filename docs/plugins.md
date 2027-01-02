@@ -85,6 +85,10 @@ in the package ([decision 0025](decisions/0025-look-before-and-after-in-the-sand
 which packages are older there and which are missing. You link each app to its package once. It connects to `graph.microsoft.com` and changes
 nothing there. Metrics gets the same numbers ([decision 0026](decisions/0026-read-intune-first-and-link-by-hand.md)).
 
+**[Import older packages](../src/Plugins/Packager.ImportPackages/README.md)** reads a package of the older packaging tool, shows what happens
+to each of its values, and fills in a new package. You choose the installer and build it. It changes nothing in the older tool's folders, and
+connects to nothing ([decision 0027](decisions/0027-import-as-choices-and-show-every-value.md)).
+
 **[Prepare an installer](../src/Plugins/Packager.PrepareInstaller/README.md)** is for downloads that need a few steps before they can be
 packaged, such as Adobe's. It follows a rule for each product, and never runs the download on your PC. For two of Microsoft's products,
 their own signed program downloads the rest in Windows Sandbox. How to write a rule: [prepare installers by rules](prepare-rules.md).
