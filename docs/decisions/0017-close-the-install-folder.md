@@ -13,6 +13,9 @@ or for the next try. Hiding the value doesn't help, because the key is in the sa
   run. The second folder they can't open at all. It makes a folder that is missing.
 - **It removes and takes over nothing.** What a user made in the folder before is named in the log, and the run ends with 1 until
   somebody has looked at it.
+- **Everything in the folder gets the folder's permissions,** one by one where Windows didn't do it. Added on 2027-01-02, because
+  97 files and folders kept the old ones in a test. A moved package does too. What an item has of its own stays, and nothing changes
+  in a folder that a user owns.
 - **Packages with a secret go to the closed folder,** unless the packager says otherwise. Its usual place is in Program Files, so
   nobody but administrators can write there, also on a PC where the script never ran. The package with the script goes there too.
 - **Not when a part of it runs as the signed-in user,** who has to read the package. The tool refuses that and says why.

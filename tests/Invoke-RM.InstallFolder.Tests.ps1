@@ -83,6 +83,11 @@ Describe 'Invoke-RM.InstallFolder' {
                 $null = New-Item -Path $Path -ItemType Directory -Force
                 $script:Closed[$Path] = [bool]$Hidden
             }
+            # Takes the rules from above out of an item's list, so the closed folder above counts again.
+            Mock Update-InheritedRight {
+                $left = $script:Lists[$Path]
+                $left.Rules = @($left.Rules | Where-Object { -not $_.FromAbove })
+            }
             function Get-Log {
                 param([string]$Top = $InstallFolder)
                 $folder = Join-Path $Top 'Logs/Remediations/InstallFolder'
@@ -161,6 +166,54 @@ Describe 'Invoke-RM.InstallFolder' {
             }
             (Invoke-CheckAndFix).ExitCode | Should -Be 1
             @($script:Lines -match 'Look at this.*Tools, because <S-1-5-11> can change it').Count | Should -Be 1
+        }
+
+        It 'lets follow what kept older permissions, also when the folder was closed before' {
+            $null = New-Item -Path $InstallFolder, $ClosedFolder -ItemType Directory
+            $script:Closed = @{ $InstallFolder = $false; $ClosedFolder = $true }
+            $file = Join-Path $InstallFolder 'Applications/Sample.App/Package.json'
+            $null = New-Item -Path $file -ItemType File -Force
+            foreach ($path in (Join-Path $InstallFolder 'Applications'), $file) {
+                $script:Lists[$path] = [PSCustomObject]@{ Owner = $script:System; Rules = @($script:OpenRule) }
+            }
+            $run = Invoke-CheckAndFix
+            $run.Summary | Should -Be 'RM.InstallFolder | Invoke | Fixed | Both folders are closed.'
+            $run.ExitCode | Should -Be 0
+            (Get-Log) -match '2 files or folders in it had older permissions' | Should -Not -BeNullOrEmpty
+            Should -Invoke Set-ClosedRight -Times 0 -Exactly
+            Should -Invoke Update-InheritedRight -Times 2 -Exactly
+            (Invoke-CheckAndFix).Summary | Should -BeLike '* | Healthy | *'
+        }
+
+        It 'says with 1 and -WhatIf that something would follow, and changes nothing' {
+            $null = New-Item -Path $InstallFolder, $ClosedFolder -ItemType Directory
+            $script:Closed = @{ $InstallFolder = $false; $ClosedFolder = $true }
+            $folder = (New-Item -Path (Join-Path $InstallFolder 'Applications') -ItemType Directory).FullName
+            $script:Lists[$folder] = [PSCustomObject]@{ Owner = $script:System; Rules = @($script:OpenRule) }
+            $output = @(Invoke-CheckAndFix -WhatIf)
+            $output[-1].ExitCode | Should -Be 1
+            $output[-1].Summary | Should -BeLike '*1 files or folders in them have older permissions.'
+            Should -Invoke Update-InheritedRight -Times 0 -Exactly
+        }
+
+        It 'leaves alone what is in a folder that a user owns, and names both' {
+            $folder = Join-Path $InstallFolder 'Applications'
+            $file = Join-Path $folder 'theirs.ps1'
+            $null = New-Item -Path $file -ItemType File -Force
+            $script:Lists[$folder] = [PSCustomObject]@{ Owner = 'S-1-5-21-1-1001'; Rules = @() }
+            $script:Lists[$file] = [PSCustomObject]@{ Owner = $script:System; Rules = @($script:OpenRule) }
+            (Invoke-CheckAndFix).ExitCode | Should -Be 1
+            Should -Invoke Update-InheritedRight -Times 0 -Exactly
+            @($script:Lines -match 'Look at this.*theirs.ps1, because <S-1-5-11> can change it').Count | Should -Be 1
+        }
+
+        It 'names what it could not change' {
+            $folder = Join-Path $InstallFolder 'Applications'
+            $null = New-Item -Path $folder -ItemType Directory -Force
+            $script:Lists[$folder] = [PSCustomObject]@{ Owner = $script:System; Rules = @($script:OpenRule) }
+            Mock Update-InheritedRight { throw 'the disk is full' }
+            (Invoke-CheckAndFix).ExitCode | Should -Be 1
+            @($script:Lines -match 'Look at this.*Applications, because .*the disk is full').Count | Should -Be 1
         }
 
         It 'does not go into a link, and names it' {
@@ -258,6 +311,25 @@ Describe 'Invoke-RM.InstallFolder' {
             (Get-Acl -LiteralPath $ClosedFolder).AreAccessRulesProtected | Should -BeTrue
             @(Get-ChildItem -LiteralPath $InstallFolder -Filter '*.tmp').Count | Should -Be 0
             # Nothing to do any more.
+            (Invoke-CheckAndFix).Summary | Should -BeLike '* | Healthy | *'
+        }
+
+        It 'closes a package that was moved there from an open folder, and keeps permissions of its own' {
+            (Invoke-CheckAndFix).ExitCode | Should -Be 0
+            # Windows moves the old permissions along, and still says that they come from the folder above.
+            $open = Join-Path $script:Root 'Moved.App'
+            $file = Join-Path $open 'Files\setup.exe'
+            $null = New-Item -Path $file -ItemType File -Force
+            & icacls.exe $file /grant '*S-1-5-19:(R)' | Out-Null
+            & icacls.exe $open /setowner '*S-1-5-32-544' /T | Out-Null
+            [System.IO.Directory]::Move($open, (Join-Path $InstallFolder 'Applications\Moved.App'))
+            $file = Join-Path $InstallFolder 'Applications\Moved.App\Files\setup.exe'
+            Get-OpenReason -Path $file | Should -Not -BeNullOrEmpty
+            (Invoke-CheckAndFix).Summary | Should -BeLike '* | Fixed | Both folders are closed.'
+            Get-OpenReason -Path $file | Should -BeNullOrEmpty
+            Get-OpenReason -Path (Split-Path -Path $file) | Should -BeNullOrEmpty
+            @((Get-AccessList -Path $file).Rules | Where-Object { $_.Sid -eq 'S-1-5-19' }).Count | Should -Be 1
+            @(Get-ChildItem -LiteralPath $InstallFolder -Filter '*.tmp' -Recurse).Count | Should -Be 0
             (Invoke-CheckAndFix).Summary | Should -BeLike '* | Healthy | *'
         }
 

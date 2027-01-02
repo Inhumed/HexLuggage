@@ -366,9 +366,10 @@ BMC runs a package as SYSTEM, which may do anything on the PC. So whoever can ch
 | `C:\Program Files\InstallClosed`, for packages with a secret | Everything | Nothing |
 
 - **It changes permissions only.** What a user made before is named in the log, and stays until a person has looked at it. The run ends with 1 until then.
+- **It looks at everything in the folder, each time.** Windows gives the folder’s permissions to what is in it when they change, but that didn’t reach older packages in a test. So the script gives them to each file and folder that still has old ones from above. Permissions that an item has of its own, and its owner, stay.
 - **It refuses links, drives and Windows’ own folders,** and does nothing more in a folder that is closed already.
 - **A package in the closed folder can’t do anything as the signed-in user.** So an app that installs as that user stays in the first folder, and the wizard says so.
-- ⚠ Not tried on Windows or with BMC yet.
+- Tried by hand on one Windows virtual machine. ⚠ Not tried with BMC yet.
 
 Intune copies packages to a folder of its own, so this is about BMC and about packages started by hand.
 

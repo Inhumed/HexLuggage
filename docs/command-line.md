@@ -273,13 +273,14 @@ closes it: `Bmc\InstallFolder\Invoke-RM.InstallFolder.ps1`. It also makes the cl
 | The closed folder, `C:\Program Files\InstallClosed` | Everything | Nothing |
 
 🛑 Nothing runs it by itself. [Try it on a test PC first](install-folder-test.md), and see [the list for later](rollout.md) before you use it on more PCs.
-⚠ Not tried on Windows or with BMC yet.
+Tried by hand on one Windows virtual machine, see [test results](test-results.md). ⚠ Not tried with BMC yet.
 
 🟧 **SYSTEM** · PowerShell 5.1 · test PC · read-only · ✏️ edit first: the folder · untested
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<tool folder>\Bmc\InstallFolder\Invoke-RM.InstallFolder.ps1" -WhatIf
 ```
-It says what is open and what it would change. Without `-WhatIf` it makes the change. Running it again does no harm.
+It says what is open and what it would change. Without `-WhatIf` it makes the change, also for the packages that are in the folder already.
+Running it again does no harm, and also closes a package that somebody moved there from an open folder.
 
 | Code | Meaning | What to do |
 |---|---|---|

@@ -11,9 +11,10 @@
                           hold a secret.
     Neither takes permissions from the folder above it. A folder that is missing is made.
 
-    It changes the permissions of these two folders only, and what is in them follows. A file that a user made before
-    still belongs to that user. The log names each one, and a person has to look at it: nothing is removed or taken
-    over here.
+    What is in the two folders follows them. Where something still has older permissions from the folder above it, they
+    are replaced by the ones that this folder has now. Permissions of its own, and who owns it, stay. So a file that a
+    user made before still belongs to that user. The log names each one, and a person has to look at it: nothing is
+    removed or taken over here.
 
     Nothing runs this by itself. Try it with -WhatIf on a test PC first. UNTESTED with BMC.
 
@@ -276,45 +277,6 @@ function Get-FolderProblem {
     return Get-OpenReason -Path $Path -Hidden:$Hidden
 }
 
-function Get-OpenItem {
-    <#
-    .SYNOPSIS
-        Returns what is in a folder and open to others, as Path and Reason. Does not go into links.
-    .PARAMETER Folder
-        The folder. What is in it follows the folder, except what a user made or what has permissions of its own.
-    .PARAMETER Hidden
-        Reading counts too.
-    .PARAMETER OnlyOwn
-        Leaves out what comes from the folder, for a folder that is still open.
-    .EXAMPLE
-        Get-OpenItem -Folder 'D:\Install'
-    #>
-    [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Folder, [switch]$Hidden, [switch]$OnlyOwn)
-
-    $asked = @{ Hidden = $Hidden; OnlyOwn = $OnlyOwn }
-    $waiting = New-Object -TypeName System.Collections.Generic.Queue[string]
-    $waiting.Enqueue($Folder)
-    while ($waiting.Count) {
-        $current = $waiting.Dequeue()
-        try {
-            $items = @(Get-ChildItem -LiteralPath $current -Force)
-        } catch {
-            [PSCustomObject]@{ Path = $current; Reason = "could not look into it: $($_.Exception.Message)" }
-            continue
-        }
-        foreach ($item in $items) {
-            try {
-                $isLink = [bool]($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
-                $reason = if ($isLink) { 'it is a link' } else { Get-OpenReason -Path $item.FullName @asked }
-                if ($item.PSIsContainer -and -not $isLink) { $waiting.Enqueue($item.FullName) }
-            } catch {
-                $reason = "could not check it: $($_.Exception.Message)"
-            }
-            if ($reason) { [PSCustomObject]@{ Path = $item.FullName; Reason = $reason } }
-        }
-    }
-}
 #endregion
 
 #region The change
@@ -367,10 +329,7 @@ function Set-ClosedRight {
         $null = [System.IO.Directory]::CreateDirectory($Path, $security)
         return
     }
-    # While a file in it is open, nobody can put a link in the place of the folder.
-    $holder = Join-Path -Path $Path -ChildPath "$([guid]::NewGuid().ToString('N')).tmp"
-    $stream = [System.IO.FileStream]::new($holder, [System.IO.FileMode]::CreateNew,
-        [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None, 1, [System.IO.FileOptions]::DeleteOnClose)
+    $stream = Open-Holder -Folder $Path
     try {
         $link = Get-Link -Path $Path
         if ($link) { throw "$link is a link to another folder. Somebody has to look at it." }
@@ -380,11 +339,159 @@ function Set-ClosedRight {
     }
 }
 
+function Open-Holder {
+    <#
+    .SYNOPSIS
+        Opens a new file in a folder and returns it. While it is open, nobody can put a link in the place of the folder.
+        The file goes away when it is closed.
+    .PARAMETER Folder
+        The folder.
+    .EXAMPLE
+        Open-Holder -Folder 'D:\Install'
+    #>
+    [CmdletBinding()]
+    [OutputType([System.IO.FileStream])]
+    param([Parameter(Mandatory)][string]$Folder)
+
+    $holder = Join-Path -Path $Folder -ChildPath "$([guid]::NewGuid().ToString('N')).tmp"
+    return [System.IO.FileStream]::new($holder, [System.IO.FileMode]::CreateNew,
+        [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None, 1, [System.IO.FileOptions]::DeleteOnClose)
+}
+
+function Update-InheritedRight {
+    <#
+    .SYNOPSIS
+        Gives a file or folder the permissions that the folder above it has now. Its own ones and its owner stay.
+    .DESCRIPTION
+        Windows enters the permissions of a folder in everything below it, once. What was moved there from elsewhere, or
+        what Windows could not reach at that moment, keeps the old ones, and Windows still says that they come from the
+        folder.
+    .PARAMETER Path
+        The file or folder.
+    .EXAMPLE
+        Update-InheritedRight -Path 'D:\Install\Applications'
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Close-Folder asks.')]
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $item = Get-Item -LiteralPath $Path -Force
+    $stream = if ($item.PSIsContainer) { Open-Holder -Folder $Path }
+    try {
+        $link = Get-Link -Path $Path
+        if ($link) { throw "$link is a link. Somebody has to look at it." }
+        $security = $item.GetAccessControl('Access')
+        # The first call takes out what came from the folder. The second lets Windows enter what the folder has now.
+        $security.SetAccessRuleProtection($true, $false)
+        $security.SetAccessRuleProtection($false, $false)
+        $item.SetAccessControl($security)
+    } finally {
+        if ($stream) { $stream.Dispose() }
+    }
+}
+
+function Update-OpenItem {
+    <#
+    .SYNOPSIS
+        Looks at everything in a folder. Returns what is open to others, as Path, Reason and Followed. Does not go into
+        links.
+    .DESCRIPTION
+        Followed means that it had old permissions from the folder above it, and got the new ones. Reason is then empty,
+        unless it is still open for another reason, such as a user who owns it.
+    .PARAMETER Folder
+        The folder.
+    .PARAMETER Hidden
+        Reading counts too.
+    .PARAMETER IsOpen
+        The folder itself is still open, so nothing in it is changed.
+    .PARAMETER Preview
+        Changes nothing. Followed then means that it would. In an open folder only what an item has of its own counts.
+    .EXAMPLE
+        Update-OpenItem -Folder 'D:\Install'
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Close-Folder asks.')]
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Folder, [switch]$Hidden, [switch]$IsOpen, [switch]$Preview)
+
+    $waiting = New-Object -TypeName System.Collections.Generic.Queue[object]
+    $waiting.Enqueue(@{ Path = $Folder; IsOpen = [bool]$IsOpen })
+    while ($waiting.Count) {
+        $current = $waiting.Dequeue()
+        try {
+            $items = @(Get-ChildItem -LiteralPath $current.Path -Force)
+        } catch {
+            $reason = "could not look into it: $($_.Exception.Message)"
+            [PSCustomObject]@{ Path = $current.Path; Reason = $reason; Followed = $false }
+            continue
+        }
+        $how = @{
+            Hidden = $Hidden; IsOpen = $current.IsOpen; Preview = $Preview; OnlyOwn = $Preview -and $IsOpen
+        }
+        foreach ($item in $items) {
+            $isLink = [bool]($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+            $state = [PSCustomObject]@{ Path = $item.FullName; Reason = 'it is a link'; Followed = $false }
+            if (-not $isLink) {
+                $state = Update-OneItem -Path $item.FullName @how
+            }
+            if ($state.Reason -or $state.Followed) { $state }
+            if ($item.PSIsContainer -and -not $isLink) {
+                # In a folder that somebody else can change, they could put a link in the place of what we look at.
+                $isStillOpen = $current.IsOpen -or [bool]$state.Reason
+                $waiting.Enqueue(@{ Path = $item.FullName; IsOpen = $isStillOpen })
+            }
+        }
+    }
+}
+
+function Update-OneItem {
+    <#
+    .SYNOPSIS
+        Looks at one file or folder for Update-OpenItem, and lets it follow the folder above it when it doesn't.
+    .PARAMETER Path
+        The file or folder.
+    .PARAMETER Hidden
+        Reading counts too.
+    .PARAMETER IsOpen
+        The folder above it is still open.
+    .PARAMETER Preview
+        Changes nothing.
+    .PARAMETER OnlyOwn
+        Leaves out what comes from the folder above it.
+    .EXAMPLE
+        Update-OneItem -Path 'D:\Install\Applications'
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Close-Folder asks.')]
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path, [switch]$Hidden, [switch]$IsOpen, [switch]$Preview, [switch]$OnlyOwn)
+
+    $state = [PSCustomObject]@{ Path = $Path; Reason = ''; Followed = $false }
+    try {
+        $own = Get-OpenReason -Path $Path -Hidden:$Hidden -OnlyOwn
+        $state.Reason = if ($OnlyOwn) { $own } else { Get-OpenReason -Path $Path -Hidden:$Hidden }
+        # The same text means that nothing of it comes from the folder.
+        if ($IsOpen -or $state.Reason -eq $own) { return $state }
+        if ($Preview) {
+            $state.Reason = $own
+        } else {
+            Update-InheritedRight -Path $Path
+            $state.Reason = Get-OpenReason -Path $Path -Hidden:$Hidden
+        }
+        $state.Followed = $state.Reason -eq $own
+    } catch {
+        $state.Reason = "could not check or change it: $($_.Exception.Message)"
+    }
+    return $state
+}
+
 function Close-Folder {
     <#
     .SYNOPSIS
-        Checks one of the two folders, closes it when it is open, and checks again. Returns Path, Problem (what is
-        still wrong with the folder), Changed, and Items (what is still open in it).
+        Checks one of the two folders and what is in it, closes what is open, and checks again. Returns Path, Problem
+        (what is still wrong with the folder), Changed, Followed (how many items got the folder's permissions, or would
+        with -WhatIf), and Items (what is still open in it).
     .PARAMETER Path
         The folder.
     .PARAMETER Hidden
@@ -395,7 +502,7 @@ function Close-Folder {
     [CmdletBinding(SupportsShouldProcess)]
     param([Parameter(Mandatory)][string]$Path, [switch]$Hidden)
 
-    $result = [PSCustomObject]@{ Path = $Path; Problem = ''; Changed = $false; Items = @() }
+    $result = [PSCustomObject]@{ Path = $Path; Problem = ''; Changed = $false; Followed = 0; Items = @() }
     $problem = Get-FolderProblem -Path $Path -Hidden:$Hidden
     if ($problem) {
         $now = if ($Hidden) { 'only administrators can open it' } else { 'only administrators can change it' }
@@ -417,9 +524,17 @@ function Close-Folder {
         }
     }
     if (-not (Test-Path -LiteralPath $Path)) { return $result }
-    # Before the change, nearly everything in it is open. What matters is what would stay open.
-    $onlyOwn = $WhatIfPreference -and [bool]$result.Problem
-    $result.Items = @(Get-OpenItem -Folder $Path -Hidden:$Hidden -OnlyOwn:$onlyOwn)
+    # While the folder is open, nearly everything in it is open too. What matters then is what would stay open.
+    $found = @(Update-OpenItem -Folder $Path -Hidden:$Hidden -IsOpen:([bool]$result.Problem) -Preview:$WhatIfPreference)
+    $result.Items = @($found | Where-Object { $_.Reason })
+    $result.Followed = @($found | Where-Object { $_.Followed }).Count
+    if ($result.Followed) {
+        $what = if ($WhatIfPreference) { 'They would get' } else { 'Now they have' }
+        $level = if ($WhatIfPreference) { 'Warning' } else { 'Success' }
+        $message = "$Path`: $($result.Followed) files or folders in it had older permissions from above. $what its own"
+        Write-RemediationLog $message -Level $level
+        if (-not $WhatIfPreference) { $result.Changed = $true }
+    }
     foreach ($item in $result.Items | Select-Object -First $script:MostItemsInLog) {
         Write-RemediationLog "Look at this: $($item.Path), because $($item.Reason)" -Level Warning
     }
@@ -584,18 +699,21 @@ function Invoke-CheckAndFix {
             } catch {
                 Write-RemediationLog "$($folder.Path): $($_.Exception.Message)" -Level Error
                 [PSCustomObject]@{
-                    Path = $folder.Path; Problem = $_.Exception.Message; Changed = $false; Items = @()
+                    Path = $folder.Path; Problem = $_.Exception.Message; Changed = $false; Followed = 0; Items = @()
                 }
             }
         })
     $open = @($results | Where-Object { $_.Problem } | ForEach-Object { "$($_.Path): $($_.Problem)" })
     $items = ($results | ForEach-Object { $_.Items.Count } | Measure-Object -Sum).Sum
-    $detail = (@($open) + @(if ($items) { "$items files or folders in them need somebody to look at them." })) -join ' '
+    $followed = ($results | ForEach-Object { $_.Followed } | Measure-Object -Sum).Sum
+    $detail = (@($open) + @(
+            if ($WhatIfPreference -and $followed) { "$followed files or folders in them have older permissions." }
+            if ($items) { "$items files or folders in them need somebody to look at them." })) -join ' '
     if (-not $detail) { $detail = 'Both folders are closed.' }
 
     if ($WhatIfPreference) {
         $script:Lines
-        $isDone = -not $open.Count -and -not $items
+        $isDone = -not $open.Count -and -not $items -and -not $followed
         return Complete-Run -ExitCode ([int](-not $isDone)) -Result 'Preview' -Detail $detail -NoLog
     }
     if ($open.Count -or $items) { return Complete-Run -ExitCode 1 -Result 'Not fixed' -Detail $detail }
