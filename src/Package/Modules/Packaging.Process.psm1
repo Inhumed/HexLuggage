@@ -2,8 +2,12 @@
 <#
 .SYNOPSIS
     Runs a program or script with a time limit, as this account or as the signed-in user, and returns its exit code.
+    Also tries again when a file is in use for a moment.
 #>
 Set-StrictMode -Version Latest
+
+# How long Windows gets to start a task for the signed-in user.
+$script:StartWaitSeconds = 60
 
 # How long Windows Installer gets to undo an install that was stopped.
 $script:RollbackSeconds = 300
@@ -252,15 +256,21 @@ function Invoke-TimedProcessAsUser {
         Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     }
     $name = $taskArguments.TaskName
-    $null = Register-ScheduledTask @taskArguments
+    # A module doesn't take over the script's choice to stop at an error, so every call says so itself.
+    $null = Register-ScheduledTask @taskArguments -ErrorAction Stop
     try {
-        Start-ScheduledTask -TaskName $name
+        Start-ScheduledTask -TaskName $name -ErrorAction Stop
         $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+        $startBy = (Get-Date).AddSeconds($script:StartWaitSeconds)
         do {
             Start-Sleep -Seconds 1
-            $result = (Get-ScheduledTaskInfo -TaskName $name).LastTaskResult
+            $result = (Get-ScheduledTaskInfo -TaskName $name -ErrorAction Stop).LastTaskResult
             # 267011 means it has not started yet, and 267009 that it is still running.
             $isBusy = $result -in 267011, 267009
+            if ($result -ne 267011 -or (Get-Date) -lt $startBy) { continue }
+            if ([string](Get-ScheduledTask -TaskName $name -ErrorAction Stop).State -ne 'Running') {
+                throw "Windows did not start $FilePath for the signed-in user. They may have signed out"
+            }
         } while ($isBusy -and (Get-Date) -lt $deadline)
         if ($isBusy) {
             Stop-ScheduledTask -TaskName $name
@@ -274,4 +284,181 @@ function Invoke-TimedProcessAsUser {
     }
 }
 
-Export-ModuleMember -Function Get-ScriptCommand, Invoke-TimedProcess, Get-SignedInUser, Invoke-TimedProcessAsUser
+function Get-FileStamp {
+    <#
+    .SYNOPSIS
+        Returns a text that changes when a file is replaced, or an empty text when it is not there.
+    .PARAMETER Path
+        The file.
+    .EXAMPLE
+        Get-FileStamp -Path 'D:\Apps\sample.exe'
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$Path)
+
+    try {
+        $file = New-Object -TypeName System.IO.FileInfo -ArgumentList $Path
+        if (-not $file.Exists) { return '' }
+        return "$($file.Length) $($file.LastWriteTimeUtc.Ticks)"
+    } catch {
+        # The file just went away, or Windows gave a path that can't be opened. This is only for a line in the log, so
+        # it must never stop an install.
+        Write-Verbose -Message "No stamp for ${Path}: $($_.Exception.Message)"
+        return ''
+    }
+}
+
+function Get-OpenProgram {
+    <#
+    .SYNOPSIS
+        Returns every program that runs now, with a stamp of its file.
+    .EXAMPLE
+        $before = Get-OpenProgram
+    #>
+    [CmdletBinding()]
+    param()
+
+    $stamps = @{}
+    foreach ($process in Get-Process) {
+        # Windows gives no path for its own protected processes.
+        if (-not $process.Path) { continue }
+        if (-not $stamps.ContainsKey($process.Path)) { $stamps[$process.Path] = Get-FileStamp -Path $process.Path }
+        [PSCustomObject]@{
+            Id = $process.Id; Name = $process.Name; Path = $process.Path; Stamp = $stamps[$process.Path]
+        }
+    }
+}
+
+function Get-ClosedProgram {
+    <#
+    .SYNOPSIS
+        Returns the programs that stopped while their own file was replaced or removed, such as "chrome (9)".
+    .DESCRIPTION
+        So other programs that people closed meanwhile are left out.
+    .PARAMETER Before
+        What Get-OpenProgram returned earlier.
+    .EXAMPLE
+        Get-ClosedProgram -Before $before
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Before)
+
+    $running = @(Get-Process | ForEach-Object { "$($_.Id) $($_.Name)" })
+    $closed = @($Before | Where-Object { "$($_.Id) $($_.Name)" -notin $running } |
+            Where-Object { (Get-FileStamp -Path $_.Path) -ne $_.Stamp })
+    foreach ($group in $closed | Group-Object -Property Name) { "$($group.Name) ($($group.Count))" }
+}
+
+function Get-RunningProgram {
+    <#
+    .SYNOPSIS
+        Returns which of these programs run now, for any user, such as "chrome (9)".
+    .PARAMETER Name
+        Names as Task Manager shows them, with or without .exe.
+    .EXAMPLE
+        Get-RunningProgram -Name 'chrome', 'sample.exe'
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string[]]$Name)
+
+    $wanted = @($Name | ForEach-Object { $_ -replace '\.exe$' })
+    $running = @(Get-Process | Where-Object { $_.Name -in $wanted })
+    foreach ($group in $running | Group-Object -Property Name) { "$($group.Name) ($($group.Count))" }
+}
+
+function Get-FolderProgram {
+    <#
+    .SYNOPSIS
+        Returns which programs run from a folder now, such as "sample (2)".
+    .PARAMETER Folder
+        The folder.
+    .PARAMETER OnlyDesktop
+        Only programs of signed-in users. An app's own service never stops, so it says nothing about who uses the app.
+    .EXAMPLE
+        Get-FolderProgram -Folder 'D:\Apps\Sample'
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$Folder, [switch]$OnlyDesktop)
+
+    $running = @(Get-Process | Where-Object {
+            $_.Path -and $_.Path.StartsWith("$Folder\", [System.StringComparison]::OrdinalIgnoreCase)
+        } | Where-Object { -not $OnlyDesktop -or $_.SessionId -ne 0 })
+    foreach ($group in $running | Group-Object -Property Name) { "$($group.Name) ($($group.Count))" }
+}
+
+function Get-NextVersion {
+    <#
+    .SYNOPSIS
+        Returns the version for a command that Windows runs once for each user at sign-in. Always higher than the last.
+
+    .DESCRIPTION
+        Active Setup only runs a command again when its version is higher, and compares numbers with commas between
+        them. So the version is the time. A second change within the same second, or after somebody set the clock back,
+        gets the last version plus one second.
+
+    .PARAMETER Last
+        The version that is registered now. Empty when there is none.
+
+    .EXAMPLE
+        Get-NextVersion -Last '2026,1231,2359,59'
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([AllowNull()][AllowEmptyString()][string]$Last)
+
+    $format = 'yyyy,MMdd,HHmm,ss'
+    $culture = [System.Globalization.CultureInfo]::InvariantCulture
+    $next = Get-Date
+    $lastTime = [datetime]::MinValue
+    if ([datetime]::TryParseExact($Last, $format, $culture, 'None', [ref]$lastTime)) {
+        $lowest = $lastTime.AddSeconds(1)
+        if ($next -lt $lowest) { $next = $lowest }
+    }
+    return $next.ToString($format, $culture)
+}
+
+function Invoke-FileAction {
+    <#
+    .SYNOPSIS
+        Changes a file or folder, and tries again for some seconds while something else has it open.
+
+    .DESCRIPTION
+        Windows Explorer and virus scanners open a new file for a moment. Windows then refuses to remove, move or
+        replace it. Any other problem is thrown at once.
+
+    .PARAMETER Action
+        What to do. It must be safe to run again after it stopped halfway, and end with an error when it fails.
+
+    .PARAMETER Seconds
+        How long to go on trying.
+
+    .EXAMPLE
+        Invoke-FileAction -Action { Remove-Item -LiteralPath $path -Force -ErrorAction Stop }
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][scriptblock]$Action, [ValidateRange(0, 600)][int]$Seconds = 10)
+
+    $timer = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        try {
+            & $Action
+            return
+        } catch {
+            $cause = $_.Exception.GetBaseException()
+            # Windows calls a program that is still ending "access denied", not "in use".
+            $canPass = $cause -is [System.IO.IOException] -or $cause -is [System.UnauthorizedAccessException]
+            if (-not $canPass) { throw }
+            if ($timer.Elapsed.TotalSeconds -ge $Seconds) {
+                throw "$($cause.Message) Tried for $Seconds seconds."
+            }
+        }
+        Start-Sleep -Milliseconds 250
+    }
+}
+
+Export-ModuleMember -Function Invoke-FileAction, Get-OpenProgram, Get-ClosedProgram, Get-RunningProgram,
+Get-FolderProgram, Get-ScriptCommand, Invoke-TimedProcess, Get-SignedInUser, Invoke-TimedProcessAsUser, Get-NextVersion

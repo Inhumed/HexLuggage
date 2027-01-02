@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A WiX bundle that holds one MSI, for WiX 3. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Bundle Name="Packaging Sample Bundle" Version="1.0.0" Manufacturer="Packaging Tests"
+          UpgradeCode="0F4C1B7A-3F0D-4B7E-9C39-5C1D7B2A6E44">
+    <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.HyperlinkLicense" />
+    <WixVariable Id="WixStdbaLicenseUrl" Value="" />
+    <Chain>
+      <MsiPackage SourceFile="$(var.Msi)" />
+    </Chain>
+  </Bundle>
+</Wix>

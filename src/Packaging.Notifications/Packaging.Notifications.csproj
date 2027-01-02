@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SendNews</AssemblyName>
+    <RootNamespace>Packaging.Notifications</RootNamespace>
+    <Description>The plugin that sends news about packages by email. Its Plugin.json is in src/Plugins.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+  </ItemGroup>
+  <Import Project="..\SignIn\SignIn.targets" />
+</Project>

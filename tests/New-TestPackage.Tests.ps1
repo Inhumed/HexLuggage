@@ -45,7 +45,10 @@ Describe 'New-TestPackage' {
         $result = New-TestPackage @arguments
         $names = @(Get-ChildItem -LiteralPath (Join-Path $result.PackageFolder 'Modules') | ForEach-Object { $_.Name })
         $names | Should -Contain 'Packaging.Installer.psm1'
-        $names | Should -Not -Contain 'Packaging.Firewall.psm1'
+        # These two look for what earlier versions left behind, also when this one adds nothing like it.
+        $names | Should -Contain 'Packaging.Firewall.psm1'
+        $names | Should -Contain 'Packaging.Leftover.psm1'
+        $names | Should -Not -Contain 'Packaging.Shortcut.psm1'
         $names | Should -Not -Contain 'Packaging.Secrets.psm1'
     }
 

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "name": "Adobe Acrobat Reader",
+  "intakeName": "Adobe.AcrobatReader",
+  "note": "Use the full installer, not the small one that downloads the rest. Either Reader's own (AcroRdr*.exe), or the one for Acrobat and Reader together (Acrobat_DC_Web*.zip), which shows a sign-in window at the first start.",
+  "files": [ "AcroRdr*.exe", "Acrobat_DC_Web*.zip" ],
+  "signers": [ "Adobe Inc.", "Adobe Systems, Incorporated", "Adobe Systems Incorporated" ],
+  "steps": [
+    { "do": "unpack" },
+    { "do": "takeFolder", "with": "setup.ini" },
+    {
+      "do": "addFile",
+      "key": "update",
+      "title": "Newest update (.msp)",
+      "hint": "Adobe lists them in the release notes of Acrobat. Only the last one is needed. Reader's own installer takes AcroRdr...Upd, the one for Acrobat and Reader together takes AcrobatDC...Upd, both with x64 for 64-bit.",
+      "files": [ "AcroRdr*Upd*.msp", "AcrobatDC*Upd*.msp" ],
+      "signers": [ "Adobe Inc.", "Adobe Systems, Incorporated", "Adobe Systems Incorporated" ],
+      "replaces": [ "*.msp" ]
+    },
+    {
+      "do": "setIni", "when": "update",
+      "file": "setup.ini", "section": "Product", "name": "PATCH", "value": "{update}"
+    },
+    {
+      "do": "check",
+      "files": [ "setup.ini", "*.cab" ],
+      "product": "Adobe Acrobat*",
+      "maker": "Adobe*"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.VersionCheck",
+  "name": "Version check",
+  "version": "1.0.2",
+  "maker": "Packager",
+  "description": "Asks winget, Microsoft's public list of apps, for the newest version of your packages. It only asks for the public names of apps that you linked, and downloads no installer.",
+  "run": "CheckVersions.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [ "cdn.winget.microsoft.com" ],
+  "supplies": [ "availableVersion" ],
+  "reads": [ "availableVersion", "vulnerability", "inventory" ],
+  "actions": [
+    {
+      "id": "check",
+      "title": "Check for newer versions...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "show",
+      "title": "Newest versions",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "link",
+      "title": "Link packages to winget...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "linkSelected",
+      "title": "Link to winget...",
+      "menus": [ "package" ],
+      "packages": "several"
+    }
+  ]
+}

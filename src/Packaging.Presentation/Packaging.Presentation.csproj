@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Not a console program, so Windows never opens a window for it. -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Packaging.Presentation</AssemblyName>
+    <RootNamespace>Packaging.Presentation</RootNamespace>
+    <Description>Goes into packages that wait for a presentation to end. See docs/decisions/0015.</Description>
+    <!-- The same source always gives the same file, whatever the commit or the configuration. So old packages don't look out of date, and
+         an administrator can allow this one file. Raise the version when the source changes. -->
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <GenerateAssemblyConfigurationAttribute>false</GenerateAssemblyConfigurationAttribute>
+    <!-- One file, without a .config beside it. -->
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,20 @@
+<Project>
+  <!-- Microsoft's sign-in through Windows, for each plugin that needs a work account. Windows keeps the sign-in, so a
+       plugin stores nothing. Decision 0023. -->
+  <PropertyGroup>
+    <!-- Otherwise Microsoft's files for every kind of PC end up beside the tool too. The target below copies one. -->
+    <DisableMsalRuntimeTransitive>true</DisableMsalRuntimeTransitive>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)WorkAccount.cs" Link="WorkAccount.cs" />
+    <PackageReference Include="Microsoft.Identity.Client.Broker" Version="4.94.0" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="CopySignInRuntime" AfterTargets="Build">
+    <ItemGroup>
+      <SignInRuntime Include="@(MicrosoftIdentityClientNativeLibs)"
+                     Condition="'%(Filename)%(Extension)' == 'msalruntime.dll'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SignInRuntime)" DestinationFolder="$(OutDir)runtimes\win-x64\native"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

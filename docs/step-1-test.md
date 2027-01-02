@@ -1,7 +1,8 @@
 # Step 1 test: Chrome through BMC and Intune
 
-⚠ **Postponed on 2026-12-30, not passed.** Build step 2 went ahead without this test. Until it passes, treat the start folder, the exit codes, the path lengths and running as SYSTEM
-as unproven in both tools. The [virtual machine test](vm-test.md) covers the package itself. Use test PCs only.
+⚠ **Postponed on 2026-12-30, not passed.** Until it passes, treat the start folder, the exit codes, the path lengths and running as
+SYSTEM as unproven in both tools. The other build steps went ahead without it, and build step 5 deploys through both. What the vendors' documentation settles is in the [design](design.md#what-the-vendors-documentation-settles).
+The [virtual machine test](vm-test.md) covers the package itself. Use test PCs only.
 
 ## 1. Make the package
 Download the 64-bit Chrome Enterprise MSI:
@@ -14,6 +15,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\New-TestPackage.
 It prints the package folder and who signed the MSI. Expect `CN=Google LLC` and `Valid`. Stop if you see anything else.
 
 ## 2. Try it by hand on a test PC
+No administrator rights on that PC? Run the same commands in a SYSTEM window, see [this test](system-test.md), part 2.
+
 Copy the `Google.Chrome` folder to the test PC and open the window in that folder.
 
 🟪 **ELEVATED** · PowerShell 5.1 · test PC · makes no changes, writes a log · step 1 of 2

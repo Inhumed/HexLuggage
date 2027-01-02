@@ -1,0 +1,7 @@
+{
+  // The wrapper must run on Windows PowerShell 5.1.
+  "powershell.powerShellDefaultVersion": "Windows PowerShell (x64)",
+  "powershell.scriptAnalysis.settingsPath": "PSScriptAnalyzerSettings.psd1",
+  // .NET Framework needs the "clr" debugger.
+  "csharp.unitTestDebuggingOptions": { "type": "clr" }
+}

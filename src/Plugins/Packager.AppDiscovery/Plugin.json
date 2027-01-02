@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.AppDiscovery",
+  "name": "App discovery",
+  "version": "1.0.0",
+  "maker": "Packager",
+  "description": "Shows which apps are installed on your PCs without a package, from a report that you exported. It takes only the name, publisher, version and number of PCs from it, never the name of a PC or a person.",
+  "run": "DiscoverApps.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [],
+  "supplies": [ "inventory" ],
+  "reads": [ "inventory" ],
+  "sharesChoices": true,
+  "actions": [
+    {
+      "id": "read",
+      "title": "Read a report of installed apps...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "sort",
+      "title": "Sort the installed apps...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "show",
+      "title": "Installed apps",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    }
+  ],
+  "settings": [
+    {
+      "key": "fewest",
+      "title": "Show the number of PCs from",
+      "kind": "number",
+      "value": "5",
+      "scope": "everyone",
+      "hint": "An app on fewer PCs shows only \"fewer than\" this number, because a rare app can point to one person."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>PackagerWizard</AssemblyName>
+    <RootNamespace>Packaging.Wizard</RootNamespace>
+    <AssemblyTitle>Packager</AssemblyTitle>
+    <!-- WPF also shows this icon on every window that has none of its own. -->
+    <ApplicationIcon>..\..\assets\hexluggage-app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+    <None Include="..\Updaters\**\*" LinkBase="Updaters" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Bmc\**\*" LinkBase="Bmc" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Beside the tool, but not approved. An administrator does that on each PC. -->
+    <None Include="..\Plugins\**\*" LinkBase="Plugins" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Sandbox\**\*" LinkBase="Sandbox" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Read at run time, so the project also builds where the WPF build tools are missing. -->
+    <EmbeddedResource Include="Wizard.xaml" LogicalName="Wizard.xaml" />
+    <!-- The help in the window shows these documents. -->
+    <EmbeddedResource Include="..\..\docs\wizard.md;..\..\docs\messages.md;..\..\docs\exit-codes.md;..\..\docs\glossary.md"
+                      LogicalName="Help.%(Filename)%(Extension)" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+  <Import Project="..\Wrapper.targets" />
+  <Import Project="..\Plugins.targets" />
+</Project>

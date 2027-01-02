@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.Metrics",
+  "name": "Metrics",
+  "version": "1.2.1",
+  "maker": "Packager",
+  "description": "Shows which packages are behind, missing or failing in Intune and BMC, and which have known security holes. Other plugins supply those numbers. It can save the totals of each day for everybody, without names, show the last 12 months, and write a report and a dashboard as web pages.",
+  "run": "Show-Metric.ps1",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [],
+  "reads": [ "deployment", "vulnerability", "runResult", "availableVersion" ],
+  "sharesChoices": true,
+  "actions": [
+    {
+      "id": "show",
+      "title": "Metrics",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "trends",
+      "title": "Trends",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "report",
+      "title": "Monthly report...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "dashboard",
+      "title": "Publish the dashboard...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "save",
+      "title": "Save today's totals...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "schedule",
+      "title": "Save the totals every day...",
+      "menus": [ "plugins" ],
+      "packages": "none"
+    }
+  ]
+}

@@ -13,10 +13,10 @@
 
 .PARAMETER SampleFolder
     Folder with Package.json, README.md and CHANGELOG.md, and optionally Files and Scripts. Its name becomes the
-    package folder's name.
+    package folder's name. Without it, the sample for Google Chrome.
 
 .PARAMETER WrapperFolder
-    Folder with Invoke-Package.ps1 and Modules.
+    Folder with Invoke-Package.ps1 and Modules. Without it, the one in this repository.
 
 .PARAMETER OutputFolder
     Where the package folder is created. A package folder that is already there is never overwritten.
@@ -27,13 +27,17 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [ValidateNotNullOrEmpty()][string[]]$InstallerPath = @(),
-    [ValidateNotNullOrEmpty()][string]$SampleFolder = (Join-Path $PSScriptRoot '..\samples\Google.Chrome'),
-    [ValidateNotNullOrEmpty()][string]$WrapperFolder = (Join-Path $PSScriptRoot '..\src\Package'),
+    [string]$SampleFolder,
+    [string]$WrapperFolder,
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$OutputFolder
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+# Not as default values: with powershell.exe -File, Windows PowerShell 5.1 fills in $PSScriptRoot only after those.
+if (-not $SampleFolder) { $SampleFolder = Join-Path $PSScriptRoot '..\samples\Google.Chrome' }
+if (-not $WrapperFolder) { $WrapperFolder = Join-Path $PSScriptRoot '..\src\Package' }
 
 function Get-FileHashList {
     <#
@@ -181,7 +185,8 @@ function Copy-PackageCode {
     )
 
     Copy-Item -LiteralPath (Join-Path $WrapperFolder 'Invoke-Package.ps1') -Destination $PackageFolder
-    $modules = 'Packaging.Logging', 'Packaging.Settings', 'Packaging.Process', 'Packaging.Detection'
+    $modules = 'Packaging.Rights', 'Packaging.Logging', 'Packaging.Settings', 'Packaging.Process',
+    'Packaging.Detection', 'Packaging.Firewall', 'Packaging.Leftover', 'Packaging.Result'
     $modules += @(Get-NeededModule -Setting $Setting)
     if (Test-Path -LiteralPath (Join-Path $PackageFolder 'Files\Secrets.json')) { $modules += 'Packaging.Secrets' }
     foreach ($module in $modules) {

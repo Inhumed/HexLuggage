@@ -1,10 +1,14 @@
 name: Test
 
-# Runs for every pushed branch, so a result exists before a pull request is opened.
+# Starts by hand only, for a build that passed the tests on a virtual machine first (docs/test-results.md). On GitHub:
+# Actions, Test, Run workflow.
 on:
-  push:
-    branches: ["**"]
   workflow_dispatch:
+
+# A newer commit makes the result for the older one useless.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -16,14 +20,15 @@ defaults:
 
 jobs:
   lint:
-    runs-on: windows-latest
+    # Only reads the scripts, and the settings name the PowerShell versions to check for, so Windows isn't needed.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - name: Check the scripts with PSScriptAnalyzer
+        shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force | Out-Null
           Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Force -Scope CurrentUser
           Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
           # Some rules look up commands in every module on the machine, and this one holds hundreds.
@@ -49,7 +54,9 @@ jobs:
           Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force | Out-Null
           Install-Module Pester -RequiredVersion 5.7.1 -Force -SkipPublisherCheck -Scope CurrentUser
           Import-Module Pester -RequiredVersion 5.7.1
-          Invoke-Pester -Path tests -CI -Output Detailed
+          $result = Invoke-Pester -Path tests -CI -Output Detailed -PassThru
+          # Shown at the top of the run, so a part that was not tested doesn't look like a part that passed.
+          foreach ($test in $result.Skipped) { "::warning title=Test skipped::$($test.ExpandedPath)" }
 
   chrome:
     runs-on: windows-latest
@@ -95,14 +102,107 @@ jobs:
           if ($LASTEXITCODE) { throw 'WiX light failed' }
           $site = 'https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download'
           $npp = "$output\npp.exe"
-          Invoke-WebRequest -Uri "$site/v8.7.1/npp.8.7.1.Installer.x64.exe" -OutFile $npp -UseBasicParsing
-          $expected = 'AA130D151859ECCC8B4CC535AE756682069D626087E8C56A35B630DF4B5F0024'
+          Invoke-WebRequest -Uri "$site/v8.9.9.1/npp.8.9.9.1.Installer.x64.exe" -OutFile $npp -UseBasicParsing
+          $expected = 'CE3267F5C4E7E42F847E00F4B20234DA6150647203033CDDE34A69593EFC3152'
           if ((Get-FileHash $npp).Hash -ne $expected) { throw 'The Notepad++ download is not the expected file' }
           Get-ChildItem $output | Format-Table Name, Length
       - name: Install and remove them as SYSTEM
         run: >
           .\tests\Test-RealInstallers.ps1 -InstallerFolder "$env:RUNNER_TEMP\installers"
           -WorkFolder "$env:RUNNER_TEMP\test output" -ThrowawayMachine
+
+  tool:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run the C# tests
+        run: dotnet test tests\Packaging.Core.Tests --nologo --logger "console;verbosity=normal"
+      - name: Build the tool
+        run: .\tools\New-ToolFolder.ps1 -OutputFolder "$env:RUNNER_TEMP\tool folder"
+      - name: Make and download the installers
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $output = "$env:RUNNER_TEMP\installers"
+          $work = "$env:RUNNER_TEMP\wix"
+          $null = New-Item -Path $output, "$output\patched", $work -ItemType Directory
+          Set-Location tests\installers
+          function Invoke-Wix([string]$Name) {
+              & "$env:WIX\bin\$Name.exe" -nologo @args
+              if ($LASTEXITCODE) { throw "WiX $Name failed" }
+          }
+          $product = '{4B2C6D0E-91A7-4C53-8E0B-7D5F3A1C2B60}'
+          foreach ($version in '1.0.0', '1.0.1') {
+              Invoke-Wix candle -arch x64 "-dVersion=$version" "-dProduct=$product" -out "$work\$version.wixobj" sample.wxs
+              Invoke-Wix light -sval -out "$work\$version\sample.msi" "$work\$version.wixobj"
+          }
+          Invoke-Wix torch -p -xi "$work\1.0.0\sample.wixpdb" "$work\1.0.1\sample.wixpdb" -out "$work\update.wixmst"
+          Invoke-Wix candle -out "$work\patch.wixobj" patch.wxs
+          Invoke-Wix light -sval -out "$work\patch.wixmsp" "$work\patch.wixobj"
+          Invoke-Wix pyro "$work\patch.wixmsp" -out "$output\patched\update.msp" -t Update "$work\update.wixmst"
+          Copy-Item "$work\1.0.0\sample.msi" "$output\patched"
+          foreach ($version in '1.0.0', '1.0.1') {
+              Copy-Item "$work\$version\sample.msi" "$output\sample-$version.msi"
+          }
+          "[Product]`r`nPATCH=update.msp`r`nmsi=sample.msi" | Set-Content "$output\patched\setup.ini" -Encoding ASCII
+          Invoke-Wix candle -ext WixBalExtension "-dMsi=$work\1.0.0\sample.msi" -out "$work\bundle.wixobj" bundle.wxs
+          Invoke-Wix light -ext WixBalExtension -out "$output\bundle.exe" "$work\bundle.wixobj"
+
+          # An EXE with an MSI behind it, and one made with IExpress, which is part of Windows.
+          $program = [IO.File]::ReadAllBytes("$env:SystemRoot\System32\where.exe")
+          $msi = [IO.File]::ReadAllBytes("$work\1.0.0\sample.msi")
+          [IO.File]::WriteAllBytes("$output\stored.exe", [byte[]]($program + $msi))
+          (Get-Content iexpress.sed -Raw).Replace('{{Source}}', "$work\1.0.0\").Replace('{{Target}}', "$output\iexpress.exe") |
+              Set-Content "$work\iexpress.sed" -Encoding ASCII
+          Start-Process iexpress.exe -ArgumentList '/N', '/Q', "$work\iexpress.sed" -Wait
+          if (-not (Test-Path "$output\iexpress.exe")) { throw 'IExpress made no file' }
+          # A 7z file that opens itself. The EXE in it makes 7-Zip use one more way of packing.
+          & "$env:ProgramFiles\7-Zip\7z.exe" a '-sfx7z.sfx' "$output\sevenzip.exe" "$work\1.0.0\sample.msi" `
+              "$env:SystemRoot\System32\where.exe" -bso0
+          if ($LASTEXITCODE) { throw '7-Zip failed' }
+          # The same, with a setup.ini, an MSI and its patch, as Adobe's installers are made.
+          & "$env:ProgramFiles\7-Zip\7z.exe" a '-sfx7z.sfx' "$output\patched.exe" "$output\patched\*" -bso0
+          if ($LASTEXITCODE) { throw '7-Zip failed' }
+
+          $github = 'https://github.com'
+          $downloads = @{
+              'chrome.msi' = 'https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi'
+              'winmerge.exe' = "$github/WinMerge/winmerge/releases/download/v2.16.60.2/WinMerge-2.16.60.2-x64-Setup.exe"
+              'npp.exe' = "$github/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.x64.exe"
+              'IntuneWinAppUtil.exe' = 'https://raw.githubusercontent.com/microsoft/Microsoft-Win32-Content-Prep-Tool/master/IntuneWinAppUtil.exe'
+              'dotnet.exe' = 'https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-win-x64.exe'
+          }
+          foreach ($name in $downloads.Keys) {
+              Invoke-WebRequest -Uri $downloads[$name] -OutFile "$output\$name" -UseBasicParsing
+              $signature = Get-AuthenticodeSignature "$output\$name"
+              "$name $((Get-FileHash "$output\$name").Hash) $($signature.Status) $($signature.SignerCertificate.Subject)"
+              if ($signature.Status -ne 'Valid') { throw "The signature of $name is not valid" }
+          }
+      - name: Click through the wizard
+        run: >
+          .\tests\Test-Wizard.ps1 -ToolFolder "$env:RUNNER_TEMP\tool folder"
+          -InstallerFolder "$env:RUNNER_TEMP\installers" -WorkFolder "$env:RUNNER_TEMP\wizard output"
+      - name: Keep the wizard's pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wizard-pictures
+          path: ${{ runner.temp }}/wizard output/pictures
+      - name: Build packages past 260 characters
+        run: >
+          .\tests\Test-LongPath.ps1 -ToolFolder "$env:RUNNER_TEMP\tool folder"
+          -InstallerPath "$env:RUNNER_TEMP\installers\patched\sample.msi"
+          -WorkFolder "$env:RUNNER_TEMP\long" -ThrowawayMachine
+      - name: Keep the tool for testers
+        uses: actions/upload-artifact@v4
+        with:
+          name: packager
+          path: ${{ runner.temp }}/tool folder
+      - name: Turn real installers into packages, install and remove them
+        run: >
+          .\tests\Test-Tool.ps1 -ToolFolder "$env:RUNNER_TEMP\tool folder"
+          -InstallerFolder "$env:RUNNER_TEMP\installers" -WorkFolder "$env:RUNNER_TEMP\test output" -ThrowawayMachine
 
   unsigned-app:
     runs-on: windows-latest

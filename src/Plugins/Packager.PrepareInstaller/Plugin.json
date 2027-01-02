@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.PrepareInstaller",
+  "name": "Prepare an installer",
+  "version": "1.3.0",
+  "maker": "Packager",
+  "description": "Unpacks a download, adds its newest update and checks the result, by a rule for each product. A rule can let the maker's own program download its files in Windows Sandbox. Nothing runs on this PC itself.",
+  "run": "PrepareInstaller.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [ "aka.ms", "download.visualstudio.microsoft.com", "officecdn.microsoft.com" ],
+  "actions": [
+    {
+      "id": "prepare",
+      "title": "Prepare an installer...",
+      "menus": [ "plugins" ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "rules",
+      "title": "Folder with your own rules",
+      "hint": "Optional. The rules that come with the plugin always work.",
+      "kind": "folder",
+      "scope": "everyone"
+    }
+  ]
+}

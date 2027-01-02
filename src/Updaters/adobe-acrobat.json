@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "Adobe Acrobat",
+  "product": "^Adobe Acrobat(?! Reader)(?!.*\\b(20\\d\\d|XI|X)\\b)",
+  "maker": "^Adobe",
+  "source": "https://www.adobe.com/devnet-docs/acrobatetk/tools/PrefRef/Windows/Updater-Win.html",
+  "note": "Not for the Classic versions, which use another key.",
+  "values": [
+    {
+      "key": "SOFTWARE\\Policies\\Adobe\\Adobe Acrobat\\DC\\FeatureLockDown",
+      "name": "bUpdater",
+      "value": 0
+    }
+  ]
+}

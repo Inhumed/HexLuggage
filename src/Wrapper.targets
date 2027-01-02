@@ -1,0 +1,12 @@
+<Project>
+  <!-- The wrapper travels with the program and is copied into every package. One of its modules has a small program. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)Package\**\*" LinkBase="Package" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Packaging.Presentation\Packaging.Presentation.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="WrapperProgram"
+                      GlobalPropertiesToRemove="OutputPath;OutDir" />
+  </ItemGroup>
+  <Target Name="CopyWrapperProgram" AfterTargets="Build">
+    <Copy SourceFiles="@(WrapperProgram)" DestinationFolder="$(OutDir)Package\Modules" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

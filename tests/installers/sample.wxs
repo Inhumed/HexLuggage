@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- A small MSI for the tests, for WiX 3. HANG=1 makes it wait for half an hour, like an installer that is stuck. -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="Packaging Sample MSI" Language="1033" Version="1.0.0" Manufacturer="Packaging Tests"
+  <!-- A patch needs two versions with the same product code, so the build can set both. -->
+  <?ifndef Version?><?define Version = "1.0.0" ?><?endif?>
+  <?ifndef Product?><?define Product = "*" ?><?endif?>
+  <Product Id="$(var.Product)" Name="Packaging Sample MSI" Language="1033" Version="$(var.Version)" Manufacturer="Packaging Tests"
            UpgradeCode="6B0B5B0E-5A0C-4C0B-9B55-6F3A1D0C7E11">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
     <MediaTemplate EmbedCab="yes" />

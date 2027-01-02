@@ -71,5 +71,10 @@ foreach ($check in $checks) {
     & $runAsSystem -PackageFolder $PackageFolder @options | Out-Null
     $code = $LASTEXITCODE
     Write-Output "$($check.Name): returned $code, expected $($check.Expected)"
-    if ($code -ne $check.Expected) { throw "$($check.Name) returned $code instead of $($check.Expected)" }
+    if ($code -ne $check.Expected) {
+        Get-ChildItem -Path "$env:SystemDrive\Install\Logs\*" -Filter '*.log' -Recurse |
+            Where-Object { $_.Name -notlike '*-msi*' } | Sort-Object -Property LastWriteTime |
+            Select-Object -Last 1 | Get-Content
+        throw "$($check.Name) returned $code instead of $($check.Expected)"
+    }
 }

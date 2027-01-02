@@ -1,7 +1,7 @@
 # Notepad++ (sample EXE package)
 
 ## What it does
-Installs Notepad++ 8.7.1 for all users, blocks its updater in the firewall and adds a desktop shortcut. Uninstall finds
+Installs Notepad++ 8.9.9.1 for all users, blocks its updater in the firewall and adds a desktop shortcut. Uninstall finds
 the app by its name only.
 
 ## How to run

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>MakeTickets</AssemblyName>
+    <!-- WPF also shows it on the window. -->
+    <ApplicationIcon>..\..\assets\hexluggage-app.ico</ApplicationIcon>
+    <RootNamespace>Packaging.JiraTickets</RootNamespace>
+    <Description>The plugin that makes Jira tickets for apps with a newer version. Its Plugin.json is in src/Plugins.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+    <!-- The window for the token looks like the wizard, so it takes its styles and colors. -->
+    <Compile Include="..\Packaging.Wizard\ThemeColors.cs" Link="ThemeColors.cs" />
+    <EmbeddedResource Include="..\Packaging.Wizard\Wizard.xaml" LogicalName="Wizard.xaml" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+</Project>

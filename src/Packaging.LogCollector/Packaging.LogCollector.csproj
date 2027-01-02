@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>CollectResults</AssemblyName>
+    <RootNamespace>Packaging.LogCollector</RootNamespace>
+    <Description>The plugin that counts what the packages on the PCs return. Its Plugin.json is in src/Plugins.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- What each code means, from the one place where it is written. -->
+    <EmbeddedResource Include="..\..\docs\exit-codes.md" LogicalName="exit-codes.md" />
+    <ProjectReference Include="..\Packaging.Core\Packaging.Core.csproj" />
+  </ItemGroup>
+</Project>

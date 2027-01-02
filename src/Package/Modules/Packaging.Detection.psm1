@@ -5,13 +5,14 @@
 
 .DESCRIPTION
     An app is present only when every detection rule is true. A rule looks at a file, a registry key, an MSI product
-    code or the exit code of a script.
+    code, the list of installed apps, the apps that Windows gives every user, or the exit code of a script.
 #>
 Set-StrictMode -Version Latest
 
 Import-Module -Name (Join-Path -Path $PSScriptRoot -ChildPath 'Packaging.Process.psm1')
 
 $script:DetectionScriptSeconds = 120
+$script:UserFolderPattern = '%(LOCALAPPDATA|APPDATA|USERPROFILE)%'
 
 function Get-RuleValue {
     <#
@@ -83,7 +84,7 @@ function Test-UserRule {
     [OutputType([bool])]
     param([Parameter(Mandatory)][object]$Rule)
 
-    return ([string](Get-RuleValue -Rule $Rule -Name 'file') -match '%(LOCALAPPDATA|APPDATA|USERPROFILE)%' -or
+    return ([string](Get-RuleValue -Rule $Rule -Name 'file') -match $script:UserFolderPattern -or
         [string](Get-RuleValue -Rule $Rule -Name 'registryKey') -like 'HKCU\*')
 }
 
@@ -102,9 +103,11 @@ function Resolve-UserPath {
     [OutputType([string])]
     param([Parameter(Mandatory)][string]$Path, [AllowNull()][AllowEmptyString()][string]$UserSid)
 
-    if (-not $UserSid) { throw "Nobody is signed in, so this path can't be checked: $Path" }
+    if (-not $UserSid) { throw "Nobody is signed in, so this path is not known: $Path" }
     $key = "Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$UserSid"
-    $userFolder = (Get-Item -LiteralPath $key).GetValue('ProfileImagePath')
+    $userFolder = ''
+    if (Test-Path -LiteralPath $key) { $userFolder = [string](Get-Item -LiteralPath $key).GetValue('ProfileImagePath') }
+    if (-not $userFolder) { throw "Windows lists no folder for the signed-in user, so this path is not known: $Path" }
     $folders = @{
         '%LOCALAPPDATA%' = Join-Path -Path $userFolder -ChildPath 'AppData\Local'
         '%APPDATA%' = Join-Path -Path $userFolder -ChildPath 'AppData\Roaming'
@@ -190,15 +193,23 @@ function Get-ProductState {
         Checks a product code rule: Windows lists an MSI with this code as installed.
     .PARAMETER Rule
         The rule.
+    .PARAMETER UserSid
+        The signed-in user, whose own list is searched too.
+    .PARAMETER OnlyUser
+        Only search that user's own list.
     .EXAMPLE
         Get-ProductState -Rule ([PSCustomObject]@{ productCode = '{00000000-0000-0000-0000-000000000000}' })
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)][object]$Rule)
+    param(
+        [Parameter(Mandatory)][object]$Rule,
+        [AllowNull()][AllowEmptyString()][string]$UserSid,
+        [switch]$OnlyUser
+    )
 
     $detail = "MSI product $($Rule.productCode)"
-    foreach ($root in 'SOFTWARE', 'SOFTWARE\WOW6432Node') {
-        $path = "Registry::HKEY_LOCAL_MACHINE\$root\Microsoft\Windows\CurrentVersion\Uninstall\$($Rule.productCode)"
+    foreach ($folder in @(Get-AppListFolder -UserSid $UserSid -OnlyUser:$OnlyUser)) {
+        $path = "$folder\$($Rule.productCode)"
         if (Test-Path -LiteralPath $path) {
             $version = [string](Get-Item -LiteralPath $path).GetValue('DisplayVersion')
             $minimum = Get-RuleValue -Rule $Rule -Name 'minimumVersion'
@@ -207,6 +218,219 @@ function Get-ProductState {
         }
     }
     return [PSCustomObject]@{ Present = $false; Version = ''; Detail = "$detail is not installed" }
+}
+
+function Find-InstalledApp {
+    <#
+    .SYNOPSIS
+        Returns the apps in Windows' list of installed apps whose name matches a pattern.
+
+    .DESCRIPTION
+        Leaves out what Windows hides from that list: parts of a bigger installer and updates.
+
+    .PARAMETER NamePattern
+        Regular expression for the name. Upper and lower case count as the same.
+
+    .PARAMETER Publisher
+        Only apps from exactly this publisher.
+
+    .PARAMETER HighestVersion
+        Only apps up to and including this version.
+
+    .PARAMETER BelowVersion
+        Only apps older than this version.
+
+    .PARAMETER UserSid
+        Also search the list of this signed-in user.
+
+    .PARAMETER OnlyUser
+        Only search that user's own list, and not the one of the whole PC.
+
+    .PARAMETER ExceptKeyName
+        Leave out the apps with these registry keys.
+
+    .EXAMPLE
+        Find-InstalledApp -NamePattern '^Sample App \d+$'
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$NamePattern,
+        [AllowNull()][AllowEmptyString()][string]$Publisher,
+        [AllowNull()][AllowEmptyString()][string]$HighestVersion,
+        [AllowNull()][AllowEmptyString()][string]$BelowVersion,
+        [AllowNull()][AllowEmptyString()][string]$UserSid,
+        [switch]$OnlyUser,
+        [AllowNull()][AllowEmptyCollection()][string[]]$ExceptKeyName
+    )
+
+    foreach ($app in @(Get-InstalledApp -UserSid $UserSid -OnlyUser:$OnlyUser)) {
+        if ($app.Name -notmatch $NamePattern -or $app.KeyName -in $ExceptKeyName) { continue }
+        if ($Publisher -and $app.Publisher -ne $Publisher) { continue }
+        if ($HighestVersion -or $BelowVersion) {
+            $version = ConvertTo-FullVersion -Text $app.Version
+            # An app without a readable version is never assumed to be old.
+            if ($null -eq $version) { continue }
+            if ($HighestVersion -and $version -gt (ConvertTo-FullVersion -Text $HighestVersion)) { continue }
+            if ($BelowVersion -and $version -ge (ConvertTo-FullVersion -Text $BelowVersion)) { continue }
+            # The package that copied a program to the PC replaces it itself.
+            if ($BelowVersion -and $app.KeyName -like 'Packaging.*') { continue }
+        }
+        $app
+    }
+}
+
+function Get-AppListFolder {
+    <#
+    .SYNOPSIS
+        Returns where Windows keeps its lists of installed apps: two for the whole PC, and one for each user.
+    .PARAMETER UserSid
+        The signed-in user whose own list counts too.
+    .PARAMETER OnlyUser
+        Leave out the lists of the whole PC.
+    .EXAMPLE
+        Get-AppListFolder -UserSid $user.Sid
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([AllowNull()][AllowEmptyString()][string]$UserSid, [switch]$OnlyUser)
+
+    # Without this check the search would find nothing, which looks like an app that is not there.
+    if ($OnlyUser -and -not $UserSid) { throw "Nobody is signed in, so the user's own apps are not known" }
+    $list = 'Microsoft\Windows\CurrentVersion\Uninstall'
+    if (-not $OnlyUser) {
+        "Registry::HKEY_LOCAL_MACHINE\SOFTWARE\$list"
+        "Registry::HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\$list"
+    }
+    if ($UserSid) { "Registry::HKEY_USERS\$UserSid\Software\$list" }
+}
+
+function Get-AppText {
+    <#
+    .SYNOPSIS
+        Returns a text that an installer registered. In a user's own entry, variables mean that user's folders.
+    .PARAMETER Key
+        The app's registry key.
+    .PARAMETER Name
+        The name of the value.
+    .PARAMETER UserSid
+        The signed-in user.
+    .EXAMPLE
+        Get-AppText -Key $key -Name 'UninstallString' -UserSid $user.Sid
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)][object]$Key,
+        [Parameter(Mandatory)][string]$Name,
+        [AllowNull()][AllowEmptyString()][string]$UserSid
+    )
+
+    if ($Key.Name -notlike 'HKEY_USERS\*') { return [string]$Key.GetValue($Name) }
+    # Windows would fill in the folders of the account that runs this, which is mostly SYSTEM.
+    $text = [string]$Key.GetValue($Name, '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+    if ($text -match $script:UserFolderPattern) { $text = Resolve-UserPath -Path $text -UserSid $UserSid }
+    return [System.Environment]::ExpandEnvironmentVariables($text)
+}
+
+function Get-InstalledApp {
+    <#
+    .SYNOPSIS
+        Returns every app in Windows' list of installed apps, 64-bit and 32-bit.
+
+    .PARAMETER UserSid
+        Also read the list of this signed-in user.
+
+    .PARAMETER OnlyUser
+        Only read that user's own list.
+
+    .EXAMPLE
+        Get-InstalledApp
+    #>
+    [CmdletBinding()]
+    param([AllowNull()][AllowEmptyString()][string]$UserSid, [switch]$OnlyUser)
+
+    foreach ($path in @(Get-AppListFolder -UserSid $UserSid -OnlyUser:$OnlyUser)) {
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        foreach ($key in Get-ChildItem -LiteralPath $path) {
+            $name = [string]$key.GetValue('DisplayName')
+            if (-not $name -or $key.GetValue('SystemComponent') -eq 1 -or $key.GetValue('ParentKeyName')) { continue }
+            [PSCustomObject]@{
+                Name = $name
+                Version = [string]$key.GetValue('DisplayVersion')
+                Publisher = [string]$key.GetValue('Publisher')
+                KeyName = $key.PSChildName
+                IsMsi = $key.GetValue('WindowsInstaller') -eq 1 -and $key.PSChildName -match '^\{[0-9A-Fa-f-]{36}\}$'
+                IsBundle = $null -ne $key.GetValue('BundleVersion')
+                DisplayIcon = Get-AppText -Key $key -Name 'DisplayIcon' -UserSid $UserSid
+                InstallLocation = Get-AppText -Key $key -Name 'InstallLocation' -UserSid $UserSid
+                UninstallString = Get-AppText -Key $key -Name 'UninstallString' -UserSid $UserSid
+                QuietUninstallString = Get-AppText -Key $key -Name 'QuietUninstallString' -UserSid $UserSid
+            }
+        }
+    }
+}
+
+function Get-NameState {
+    <#
+    .SYNOPSIS
+        Checks a name rule: Windows lists an app with a matching name.
+    .PARAMETER Rule
+        The rule.
+    .PARAMETER UserSid
+        The signed-in user, whose own list is searched too.
+    .PARAMETER OnlyUser
+        Only search that user's own list.
+    .EXAMPLE
+        Get-NameState -Rule ([PSCustomObject]@{ namePattern = '^Sample App( |$)' })
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$Rule,
+        [AllowNull()][AllowEmptyString()][string]$UserSid,
+        [switch]$OnlyUser
+    )
+
+    $search = @{ NamePattern = $Rule.namePattern; UserSid = $UserSid; OnlyUser = $OnlyUser }
+    $search.Publisher = Get-RuleValue -Rule $Rule -Name 'publisher'
+    $minimum = Get-RuleValue -Rule $Rule -Name 'minimumVersion'
+    $apps = @(Find-InstalledApp @search)
+    if ($apps.Count -eq 0) {
+        $detail = "no installed app is named like $($Rule.namePattern)"
+        return [PSCustomObject]@{ Present = $false; Version = ''; Detail = $detail }
+    }
+    $highEnough = @($apps | Where-Object { Test-MinimumVersion -Version $_.Version -Minimum $minimum })
+    $shown = @($highEnough + $apps)[0]
+    return [PSCustomObject]@{ Present = $highEnough.Count -gt 0; Version = $shown.Version; Detail = $shown.Name }
+}
+
+function Get-ProvisionedState {
+    <#
+    .SYNOPSIS
+        Checks a rule for an app in Store format: Windows has it ready for every user.
+    .DESCRIPTION
+        Such an app has no entry in the list of installed apps. Each user gets a new version at the next sign-in, so
+        what one user has now says nothing about the install.
+    .PARAMETER Rule
+        The rule.
+    .EXAMPLE
+        Get-ProvisionedState -Rule ([PSCustomObject]@{ provisionedApp = 'Sample.App'; minimumVersion = '1.2' })
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Rule)
+
+    $name = $Rule.provisionedApp
+    $minimum = Get-RuleValue -Rule $Rule -Name 'minimumVersion'
+    # Without administrator rights, this stops with an error and never looks like an app that is not there.
+    $apps = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop | Where-Object { $_.DisplayName -eq $name })
+    if ($apps.Count -eq 0) {
+        $detail = "Windows has no app $name for every user"
+        return [PSCustomObject]@{ Present = $false; Version = ''; Detail = $detail }
+    }
+    $highEnough = @($apps | Where-Object { Test-MinimumVersion -Version $_.Version -Minimum $minimum })
+    $shown = @($highEnough + $apps)[0]
+    return [PSCustomObject]@{
+        Present = $highEnough.Count -gt 0; Version = [string]$shown.Version; Detail = "$name for every user"
+    }
 }
 
 function Get-ScriptState {
@@ -249,6 +473,10 @@ function Get-AppState {
     .PARAMETER UserSid
         The signed-in user, for rules that look in the user's own files or registry.
 
+    .PARAMETER OnlyUser
+        The app belongs to that user. Then only that user's own list of installed apps counts, and otherwise only the
+        lists of the whole PC: a user can add anything to their own.
+
     .EXAMPLE
         Get-AppState -Rule $settings.detection -ScriptFolder 'D:\Package\Scripts'
     #>
@@ -256,18 +484,25 @@ function Get-AppState {
     param(
         [Parameter(Mandatory)][object[]]$Rule,
         [Parameter(Mandatory)][string]$ScriptFolder,
-        [AllowNull()][AllowEmptyString()][string]$UserSid
+        [AllowNull()][AllowEmptyString()][string]$UserSid,
+        [switch]$OnlyUser
     )
 
     $version = ''
     $details = @()
+    $list = @{}
+    if ($OnlyUser) { $list = @{ UserSid = $UserSid; OnlyUser = $true } }
     foreach ($entry in $Rule) {
         if (Get-RuleValue -Rule $entry -Name 'file') {
             $state = Get-FileState -Rule $entry -UserSid $UserSid
         } elseif (Get-RuleValue -Rule $entry -Name 'registryKey') {
             $state = Get-RegistryState -Rule $entry -UserSid $UserSid
         } elseif (Get-RuleValue -Rule $entry -Name 'productCode') {
-            $state = Get-ProductState -Rule $entry
+            $state = Get-ProductState -Rule $entry @list
+        } elseif (Get-RuleValue -Rule $entry -Name 'namePattern') {
+            $state = Get-NameState -Rule $entry @list
+        } elseif (Get-RuleValue -Rule $entry -Name 'provisionedApp') {
+            $state = Get-ProvisionedState -Rule $entry
         } else {
             $state = Get-ScriptState -Rule $entry -ScriptFolder $ScriptFolder
         }
@@ -296,6 +531,9 @@ function Wait-AppState {
     .PARAMETER UserSid
         The signed-in user, as in Get-AppState.
 
+    .PARAMETER OnlyUser
+        The app belongs to that user, as in Get-AppState.
+
     .PARAMETER Present
         True to wait for the app to appear, false to wait for it to go.
 
@@ -310,17 +548,22 @@ function Wait-AppState {
         [Parameter(Mandatory)][object[]]$Rule,
         [Parameter(Mandatory)][string]$ScriptFolder,
         [AllowNull()][AllowEmptyString()][string]$UserSid,
+        [switch]$OnlyUser,
         [Parameter(Mandatory)][bool]$Present,
         [Parameter(Mandatory)][ValidateRange(0, 600)][int]$TimeoutSeconds
     )
 
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-    $state = Get-AppState -Rule $Rule -ScriptFolder $ScriptFolder -UserSid $UserSid
+    $search = @{ Rule = $Rule; ScriptFolder = $ScriptFolder; UserSid = $UserSid; OnlyUser = $OnlyUser }
+    $state = Get-AppState @search
     while ($state.Present -ne $Present -and (Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 1
-        $state = Get-AppState -Rule $Rule -ScriptFolder $ScriptFolder -UserSid $UserSid
+        $state = Get-AppState @search
     }
     return $state
 }
 
-Export-ModuleMember -Function Get-AppState, Wait-AppState, Test-UserRule, ConvertTo-FullVersion
+Export-ModuleMember -Function @(
+    'Get-AppState', 'Wait-AppState', 'Test-UserRule', 'ConvertTo-FullVersion', 'Test-MinimumVersion'
+    'Find-InstalledApp', 'Resolve-UserPath'
+)

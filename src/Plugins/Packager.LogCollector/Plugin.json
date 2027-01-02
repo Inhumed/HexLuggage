@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "Packager.LogCollector",
+  "name": "Log collector",
+  "version": "1.0.2",
+  "maker": "Packager",
+  "description": "Shows which packages fail on your PCs, how often, and whether it gets worse. It reads results that a small script on each PC puts in a shared folder. It can delete old ones there, and save a cleaned text for an AI assistant. Other plugins get only numbers, never the name of a PC.",
+  "run": "CollectResults.exe",
+  "minimumToolVersion": "0.4.0",
+  "connectsTo": [],
+  "supplies": [ "runResult" ],
+  "actions": [
+    {
+      "id": "show",
+      "title": "Package results",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "count",
+      "title": "Count package results for Metrics",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "assistant",
+      "title": "Save failures for an AI assistant...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "clean",
+      "title": "Delete old package results...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    },
+    {
+      "id": "script",
+      "title": "Get the script for the PCs...",
+      "menus": [ "plugins" ],
+      "packages": "all"
+    }
+  ],
+  "settings": [
+    {
+      "key": "folder",
+      "title": "Shared folder with the results",
+      "kind": "folder",
+      "scope": "everyone",
+      "hint": "The folder that the PCs write to. It has one folder for each PC."
+    },
+    {
+      "key": "days",
+      "title": "Show the last so many days",
+      "kind": "number",
+      "value": "28",
+      "scope": "person",
+      "hint": "1 to 90. More days take longer to read."
+    }
+  ]
+}

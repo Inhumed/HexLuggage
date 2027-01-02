@@ -6,7 +6,9 @@
 Set-StrictMode -Version Latest
 
 $script:ActionNames = 'Install', 'Uninstall', 'Repair'
-$script:StepKinds = 'Msi', 'Exe', 'Script', 'Firewall', 'Shortcut', 'RemoveOldVersions'
+$script:BusyChecks = 'Presentation', 'Microphone', 'Battery'
+$script:StepKinds = 'Msi', 'Exe', 'Copy', 'Script', 'Firewall', 'Shortcut', 'RemoveOldVersions', 'UserSetting',
+'Updater', 'RemoveApp'
 
 function Get-SettingValue {
     <#
@@ -126,6 +128,17 @@ function Get-SettingProblem {
         return 'actions must list Install, Uninstall or Repair'
     }
     if ($null -eq (Get-SettingValue -Setting $Setting -Name 'files')) { return 'the files list is missing' }
+    $skipFrom = Get-SettingValue -Setting $Setting -Name 'skipInstallFrom'
+    if ($null -ne $skipFrom -and [string]$skipFrom -notmatch '^\d+(\.\d+){0,3}$') {
+        return 'skipInstallFrom is not a version'
+    }
+    foreach ($name in @(Get-SettingList -Setting $Setting -Name 'refuseWhenOpen')) {
+        if ($name -isnot [string] -or $name -notmatch '^[^\\/:*?"<>|]*[^\\/:*?"<>|\s]$') {
+            return 'refuseWhenOpen needs names of programs, such as chrome'
+        }
+    }
+    $problem = Get-ReadyProblem -Setting $Setting
+    if ($problem) { return $problem }
 
     $rules = @(Get-SettingList -Setting $Setting -Name 'detection')
     if ($rules.Count -eq 0) { return 'detection is missing' }
@@ -136,6 +149,11 @@ function Get-SettingProblem {
     foreach ($step in @(Get-SettingValue -Setting $Setting -Name 'steps')) {
         $problem = Get-StepProblem -Step $step
         if ($problem) { return $problem }
+        # The name is in a command that Windows runs at sign-in, and Windows skips long ones without a word.
+        $isForEachUser = (Get-SettingValue -Setting $step -Name 'desktop') -eq 'EachUser'
+        if ($isForEachUser -and ([string]$Setting.packageId).Length -gt 60) {
+            return "packageId can have 60 characters at most with a shortcut on each user's own desktop"
+        }
     }
     foreach ($entry in @(Get-SettingList -Setting $Setting -Name 'removeAfterRun')) {
         $path = Get-SettingValue -Setting $entry -Name 'file'
@@ -143,6 +161,51 @@ function Get-SettingProblem {
         if ($path -notmatch '^(Files|Scripts)\\') { return 'removeAfterRun only takes files in Files or Scripts' }
         $neededFor = Get-SettingValue -Setting $entry -Name 'neededFor'
         if (-not (Test-ActionList -Name $neededFor)) { return 'removeAfterRun must say which actions need the file' }
+    }
+}
+
+function Get-ReadyProblem {
+    <#
+    .SYNOPSIS
+        Returns the first problem in the settings that say when an install may begin, or nothing when they are fine.
+    .PARAMETER Setting
+        The object that was read from Package.json.
+    .EXAMPLE
+        Get-ReadyProblem -Setting $settings
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][object]$Setting)
+
+    $pattern = Get-SettingValue -Setting $Setting -Name 'refuseWhenAppOpen'
+    if ($null -ne $pattern -and -not (Test-NamePattern -Pattern $pattern)) {
+        return 'refuseWhenAppOpen needs a pattern that is valid and does not match every app'
+    }
+    $wait = Get-SettingValue -Setting $Setting -Name 'wait'
+    if ($null -ne $wait) {
+        $minutes = Get-SettingValue -Setting $wait -Name 'minutes'
+        # Nothing at all would become 0 as a number.
+        $isNumber = $null -ne $minutes -and $null -ne ($minutes -as [int])
+        if (-not $isNumber -or [int]$minutes -lt 0 -or [int]$minutes -gt 1380) {
+            return 'minutes in wait must be from 0 to 1380'
+        }
+        $unknown = @(Get-SettingList -Setting $wait -Name 'busy' | Where-Object { $_ -cnotin $script:BusyChecks })
+        if ($unknown.Count) { return "busy in wait can only list $($script:BusyChecks -join ', ')" }
+    }
+    $checks = Get-SettingValue -Setting $Setting -Name 'checks'
+    if ($null -ne $checks) {
+        $space = Get-SettingValue -Setting $checks -Name 'freeSpaceMB'
+        if ($null -ne $space -and ($null -eq ($space -as [int]) -or [int]$space -lt 1)) {
+            return 'freeSpaceMB in checks must be a number above 0'
+        }
+        $restart = Get-SettingValue -Setting $checks -Name 'pendingRestart'
+        if ($null -ne $restart -and $restart -cnotin 'Warn', 'Stop') {
+            return 'pendingRestart in checks must be Warn or Stop'
+        }
+        $open = Get-SettingValue -Setting $checks -Name 'openFolder'
+        if ($null -ne $open -and $open -cnotin 'Warn', 'Stop', 'Protect') {
+            return 'openFolder in checks must be Warn, Stop or Protect'
+        }
     }
 }
 
@@ -159,9 +222,12 @@ function Get-DetectionProblem {
     [OutputType([string])]
     param([AllowNull()][object]$Rule)
 
-    $kinds = @('file', 'registryKey', 'productCode', 'script' |
+    $kinds = @('file', 'registryKey', 'productCode', 'namePattern', 'provisionedApp', 'script' |
             Where-Object { Get-SettingValue -Setting $Rule -Name $_ })
-    if ($kinds.Count -ne 1) { return 'a detection rule needs one of file, registryKey, productCode or script' }
+    if ($kinds.Count -ne 1) {
+        return 'a detection rule needs one of file, registryKey, productCode, namePattern, ' +
+        'provisionedApp or script'
+    }
 
     $value = [string](Get-SettingValue -Setting $Rule -Name $kinds[0])
     if ($kinds[0] -eq 'registryKey' -and $value -notmatch '^HK(LM|CU)\\.') {
@@ -169,6 +235,12 @@ function Get-DetectionProblem {
     }
     if ($kinds[0] -eq 'productCode' -and $value -notmatch '^\{[0-9A-Fa-f-]{36}\}$') {
         return 'productCode is not valid'
+    }
+    if ($kinds[0] -eq 'namePattern' -and -not (Test-NamePattern -Pattern $value)) {
+        return 'the namePattern in detection is not valid or matches every app'
+    }
+    if ($kinds[0] -eq 'provisionedApp' -and $value -notmatch '^[A-Za-z0-9.-]{3,50}$') {
+        return 'provisionedApp must be the name in an app package, such as Sample.App'
     }
     if ($kinds[0] -eq 'script' -and -not (Test-RelativePath -Path $value)) {
         return 'a detection script must be inside the Scripts folder'
@@ -201,7 +273,8 @@ function Get-StepProblem {
     $when = Get-SettingValue -Setting $Step -Name 'when'
     if ($kind -notin $script:StepKinds) { return "unknown kind of step: '$kind'" }
     if ($when -notin 'Before', 'Main', 'After') { return 'when must be Before, Main or After' }
-    if ($when -eq 'Main' -and $kind -notin 'Msi', 'Exe', 'Script') { return "$kind can't be a Main step" }
+    if ($when -eq 'Main' -and $kind -notin 'Msi', 'Exe', 'Copy', 'Script') { return "$kind can't be a Main step" }
+    if ($when -ne 'Main' -and $kind -eq 'Copy') { return 'a Copy step must be a Main step' }
     if (-not (Test-ActionList -Name (Get-SettingValue -Setting $Step -Name 'actions'))) {
         return 'each step must list Install, Uninstall or Repair'
     }
@@ -209,12 +282,20 @@ function Get-StepProblem {
     if ($timeout -lt 1 -or $timeout -gt 1440) { return 'timeoutMinutes must be from 1 to 1440' }
 
     $runAs = Get-SettingValue -Setting $Step -Name 'runAs'
+    if ($kind -ne 'Shortcut' -and $null -ne (Get-SettingValue -Setting $Step -Name 'onRequest')) {
+        return 'only a shortcut step can have onRequest'
+    }
     if ($runAs -and $runAs -notin 'System', 'User') { return 'runAs must be System or User' }
-    if ($runAs -eq 'User' -and $kind -notin 'Msi', 'Exe', 'Script') { return "$kind can't run as the signed-in user" }
+    if ($runAs -eq 'User' -and $kind -notin 'Msi', 'Exe', 'Script', 'RemoveOldVersions') {
+        return "$kind can't run as the signed-in user"
+    }
 
     switch ($kind) {
         'Msi' { return Get-MsiStepProblem -Step $Step }
         'Exe' { return Get-ExeStepProblem -Step $Step }
+        'Copy' { return Get-CopyStepProblem -Step $Step }
+        'UserSetting' { return Get-UserSettingProblem -Step $Step }
+        'Updater' { return Get-UpdaterProblem -Step $Step }
         'Script' {
             if (-not (Test-RelativePath -Path (Get-SettingValue -Setting $Step -Name 'file'))) {
                 return 'a script step needs a file inside the Scripts folder'
@@ -222,6 +303,14 @@ function Get-StepProblem {
         }
         'Firewall' { return Get-FirewallStepProblem -Step $Step }
         'Shortcut' { return Get-ShortcutStepProblem -Step $Step }
+        'RemoveApp' {
+            if (-not (Test-NamePattern -Pattern (Get-SettingValue -Setting $Step -Name 'namePattern'))) {
+                return 'RemoveApp needs a namePattern that is valid and does not match every app'
+            }
+            if ($null -ne (Get-SettingValue -Setting $Step -Name 'belowVersion')) {
+                return 'RemoveApp removes every version, so it has no belowVersion. Use RemoveOldVersions'
+            }
+        }
         'RemoveOldVersions' {
             if (-not (Test-NamePattern -Pattern (Get-SettingValue -Setting $Step -Name 'namePattern'))) {
                 return 'RemoveOldVersions needs a namePattern that is valid and does not match every app'
@@ -272,6 +361,101 @@ function Get-MsiStepProblem {
             return 'uninstall needs a namePattern that is valid and does not match every app'
         }
     }
+}
+
+function Get-CopyStepProblem {
+    <#
+    .SYNOPSIS
+        Returns the first problem that only a step that copies a program can have.
+    .PARAMETER Step
+        The step.
+    .EXAMPLE
+        Get-CopyStepProblem -Step $step
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][object]$Step)
+
+    if (-not (Test-RelativePath -Path (Get-SettingValue -Setting $Step -Name 'file'))) {
+        return 'a Copy step needs its main program inside the Files folder'
+    }
+    # Only administrators can write there, so nobody else can change a program that others start.
+    $folder = [string](Get-SettingValue -Setting $Step -Name 'folder')
+    if ($folder -notmatch '^%ProgramFiles%(\\[^\\/:*?"<>|%]*[^\\/:*?"<>|%. ])+$') {
+        return 'a Copy step needs a folder that starts with %ProgramFiles%\'
+    }
+    if (-not (Get-SettingValue -Setting $Step -Name 'name')) { return "a Copy step needs the program's name" }
+    if ([string](Get-SettingValue -Setting $Step -Name 'version') -notmatch '^\d+(\.\d+){0,3}$') {
+        return "a Copy step needs the program's version"
+    }
+    $missing = @('Install', 'Uninstall' | Where-Object { @($Step.actions) -notcontains $_ })
+    if ($missing.Count) { return 'a Copy step must list Install and Uninstall' }
+    if (@($Step.actions) -contains 'Repair') { return "a Copy step can't repair. Install again does the same" }
+}
+
+function Get-UpdaterProblem {
+    <#
+    .SYNOPSIS
+        Returns the first problem that only a step for an app's own updater can have.
+    .PARAMETER Step
+        The step.
+    .EXAMPLE
+        Get-UpdaterProblem -Step $step
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][object]$Step)
+
+    if (-not (Get-SettingValue -Setting $Step -Name 'name')) { return 'an Updater step needs a name' }
+    $mode = Get-SettingValue -Setting $Step -Name 'mode'
+    if ($mode -cnotin 'TurnOff', 'Check') { return 'mode of an Updater step must be TurnOff or Check' }
+    $values = @(Get-SettingList -Setting $Step -Name 'values')
+    if ($values.Count -eq 0) { return 'an Updater step needs values' }
+    foreach ($entry in $values) {
+        $key = [string](Get-SettingValue -Setting $entry -Name 'key')
+        # Two levels at least, so that nothing of Windows itself is right there.
+        if ($key -notmatch '^SOFTWARE(\\[A-Za-z0-9 ._{}-]+){2,}$' -or $key -like 'SOFTWARE\Microsoft\Windows*') {
+            return 'a value of an Updater step needs a key such as SOFTWARE\Policies\Sample'
+        }
+        # The package writes down the key and the name with a bar between them.
+        if ([string](Get-SettingValue -Setting $entry -Name 'name') -notmatch '^[A-Za-z0-9 ._{}-]+$') {
+            return 'a value of an Updater step needs a name'
+        }
+        $value = Get-SettingValue -Setting $entry -Name 'value'
+        $isNumber = $value -is [ValueType] -and $value -isnot [bool] -and $value -ge 0 -and $value -le 2147483647
+        if (-not $isNumber -and $value -isnot [string]) {
+            return 'the value of an Updater step must be a text or a whole number'
+        }
+    }
+}
+
+function Get-UserSettingProblem {
+    <#
+    .SYNOPSIS
+        Returns the first problem that only a step with a value for every user can have.
+    .PARAMETER Step
+        The step.
+    .EXAMPLE
+        Get-UserSettingProblem -Step $step
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][object]$Step)
+
+    if (-not (Get-SettingValue -Setting $Step -Name 'name')) { return 'a UserSetting step needs a name' }
+    # The key and the value become part of a command, so only plain characters are allowed.
+    if ([string](Get-SettingValue -Setting $Step -Name 'key') -notmatch '^Software(\\[A-Za-z0-9 ._-]+)+$') {
+        return 'a UserSetting step needs a key that starts with Software\'
+    }
+    if ([string](Get-SettingValue -Setting $Step -Name 'valueName') -notmatch '^[A-Za-z0-9 ._-]+$') {
+        return 'a UserSetting step needs a valueName'
+    }
+    # Windows skips a long command at sign-in without a word.
+    if (([string]$Step.key).Length + ([string]$Step.valueName).Length -gt 160) {
+        return 'the key and valueName of a UserSetting step can have 160 characters at most together'
+    }
+    $value = (Get-SettingValue -Setting $Step -Name 'value') -as [int]
+    if ($null -eq $value -or $value -lt 0) { return 'a UserSetting step needs a whole number as its value' }
 }
 
 function Get-ExeStepProblem {
@@ -391,8 +575,22 @@ function Get-ShortcutStepProblem {
     $name = [string](Get-SettingValue -Setting $Step -Name 'name')
     if (-not $name -or $name -match '[\\/:*?"<>|]') { return 'a shortcut step needs a valid name' }
     $target = Get-SettingValue -Setting $Step -Name 'target'
-    if (-not $target -and -not (Get-SettingValue -Setting $Step -Name 'remove')) {
-        return 'a shortcut step needs a target'
+    $isRemoval = Get-SettingValue -Setting $Step -Name 'remove'
+    $appName = Get-SettingValue -Setting $Step -Name 'appName'
+    if ($isRemoval) {
+        if ($target -or $appName) { return "a shortcut step with remove can't have a target or an appName" }
+    } elseif ([bool]$target -eq [bool]$appName) {
+        return 'a shortcut step needs either a target or an appName'
+    }
+    $desktop = Get-SettingValue -Setting $Step -Name 'desktop'
+    if ($null -ne $desktop -and $desktop -cnotin 'Everyone', 'EachUser') {
+        return 'desktop in a shortcut step must be Everyone or EachUser'
+    }
+    if ((Get-SettingValue -Setting $Step -Name 'onRequest') -eq $true) {
+        if ($isRemoval) { return "a shortcut step can't have both remove and onRequest" }
+        # Without Uninstall, a shortcut that was asked for would stay behind.
+        $missing = @('Install', 'Uninstall' | Where-Object { @($Step.actions) -notcontains $_ })
+        if ($missing.Count) { return 'a shortcut step with onRequest must list Install and Uninstall' }
     }
 }
 
@@ -412,7 +610,8 @@ function Get-StepFile {
     param([Parameter(Mandatory)][object]$Step, [Parameter(Mandatory)][string]$Action)
 
     if ($Step.kind -eq 'Script') { return "Scripts\$($Step.file)" }
-    if ($Step.kind -notin 'Msi', 'Exe') { return }
+    if ($Step.kind -eq 'Copy' -and $Action -eq 'Uninstall') { return }
+    if ($Step.kind -notin 'Msi', 'Exe', 'Copy') { return }
 
     $uninstall = Get-SettingValue -Setting $Step -Name 'uninstall'
     if ($Action -eq 'Uninstall' -and $null -ne $uninstall) {
@@ -443,10 +642,22 @@ function Get-NeededModule {
 
     $modules = @{
         Msi = 'Packaging.Installer'; Exe = 'Packaging.Installer'; RemoveOldVersions = 'Packaging.Installer'
+        RemoveApp = 'Packaging.Installer', 'Packaging.UserApp'
         # The installer module also reads the exit codes of scripts.
-        Script = 'Packaging.Installer'; Firewall = 'Packaging.Firewall'; Shortcut = 'Packaging.Shortcut'
+        Script = 'Packaging.Installer'; Shortcut = 'Packaging.Shortcut'
+        Copy = 'Packaging.Copy'; UserSetting = 'Packaging.UserSetting'
+        Updater = 'Packaging.Updater'
     }
-    $Setting.steps | ForEach-Object { $modules[$_.kind] } | Sort-Object -Unique
+    $needed = @($Setting.steps | ForEach-Object { $modules[$_.kind] })
+    $needed += @($Setting.steps | Where-Object { (Get-SettingValue -Setting $_ -Name 'desktop') -eq 'EachUser' } |
+            ForEach-Object { 'Packaging.UserShortcut' })
+    $wait = Get-SettingValue -Setting $Setting -Name 'wait'
+    $busy = @(Get-SettingList -Setting $wait -Name 'busy')
+    if ($busy -contains 'Presentation') { $needed += 'Packaging.Presentation' }
+    $isReadyNeeded = (Get-SettingValue -Setting $Setting -Name 'refuseWhenAppOpen') -or
+    (Get-SettingValue -Setting $Setting -Name 'checks') -or $busy.Count
+    if ($isReadyNeeded) { $needed += 'Packaging.Ready' }
+    $needed | Sort-Object -Unique
 }
 
 Export-ModuleMember -Function Get-NeededModule, Get-SettingValue, Get-SettingList, Test-RelativePath,
